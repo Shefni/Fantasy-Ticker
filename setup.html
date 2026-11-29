@@ -10,7 +10,7 @@ html,body{height:100%;overflow:hidden;font:500 15px/1.4 Inter,system-ui,-apple-s
 .logo{font:800 26px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;margin-bottom:22px}
 .logo span{color:var(--mine-text)}
 .st{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;color:#6f7b89;font-weight:600}
-.st b{width:24px;height:24px;border-radius:50%;border:1.5px solid #3a4454;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.st b{width:24px;height:24px;border-radius:50%;border:1.5px solid #3a4454;display:grid;place-items:center;font:700 12px Inter,system-ui,'Segoe UI',Arial,sans-serif;flex:none}
 .st.cur{background:#171d26;color:#fff}.st.cur b{border-color:var(--mine);color:var(--mine-text)}
 .st.fin{color:#a9b5c2}.st.fin b{background:var(--mine);border-color:var(--mine);color:#04210f}
 .st.skip{display:none}
@@ -20,7 +20,7 @@ html,body{height:100%;overflow:hidden;font:500 15px/1.4 Inter,system-ui,-apple-s
 .sc.on{display:flex}.sc.show{opacity:1;transform:none}
 h1{font:800 36px/1.05 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.02em;margin-bottom:8px}
 .sub{color:var(--muted);font-size:16px;margin-bottom:22px;max-width:660px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:10px;font:700 15px Inter,sans-serif;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;user-select:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:10px;font:700 15px Inter,system-ui,'Segoe UI',Arial,sans-serif;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;user-select:none}
 .btn:hover{filter:brightness(1.15)}
 .btn.p{background:var(--mine);border-color:var(--mine);color:#04210f}
 .btn.dis{opacity:.4;pointer-events:none}
@@ -38,12 +38,12 @@ h1{font:800 36px/1.05 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacin
 .cc.sel big{color:var(--mine-text)}
 .plats{display:grid;gap:10px;margin-bottom:8px}
 .plat{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
-.plat .n{width:30px;height:30px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 14px Inter;color:#9fb0c2;flex:none}
+.plat .n{width:30px;height:30px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 14px Inter,system-ui,'Segoe UI',Arial,sans-serif;color:#9fb0c2;flex:none}
 .plat .lab{width:70px;font-weight:700}
 .chips{display:flex;gap:8px}
 .chip{padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);color:#9aa6b3;font-weight:700;cursor:pointer;font-size:14px}
 .chip.sel{border-color:var(--mine);color:#fff;background:#12261c}
-label{display:block;font:700 12px Inter;letter-spacing:.1em;text-transform:uppercase;color:#8d99a7;margin-bottom:7px}
+label{display:block;font:700 12px Inter,system-ui,'Segoe UI',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8d99a7;margin-bottom:7px}
 input.inp{width:100%;height:46px;border-radius:10px;background:#0c0f14;border:1.5px solid var(--line);padding:0 14px;font:500 16px 'Cascadia Mono',Consolas,Menlo,'DejaVu Sans Mono',monospace;color:#fff;outline:none}
 input.inp:focus{border-color:var(--mine)}
 input.inp::placeholder{color:#4a5565}
@@ -52,8 +52,8 @@ input.inp::placeholder{color:#4a5565}
 .url{margin-top:8px;font:500 13px Menlo,Consolas,'DejaVu Sans Mono',monospace;color:#8d99a7;background:#0c0f14;border-radius:8px;padding:9px 12px;word-break:break-all}
 .url mark{background:#ffc83d33;color:#ffd666;border-radius:4px;padding:1px 3px}
 .row{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
-.row .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter;color:#9fb0c2;margin-top:14px}
-.row .badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#222b37;color:#9fb0c2;font:700 11px Inter;letter-spacing:.08em;vertical-align:1px}
+.row .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter,system-ui,'Segoe UI',Arial,sans-serif;color:#9fb0c2;margin-top:14px}
+.row .badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#222b37;color:#9fb0c2;font:700 11px Inter,system-ui,'Segoe UI',Arial,sans-serif;letter-spacing:.08em;vertical-align:1px}
 .row .fields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
 .row .fields.one{grid-template-columns:1fr auto}
 .res{margin-top:10px;font-size:14px;color:var(--muted);display:flex;align-items:flex-start;gap:10px;min-height:22px}
@@ -66,7 +66,7 @@ input.inp::placeholder{color:#4a5565}
 .pick .chip{font-size:13px;padding:6px 14px}
 .steps{display:grid;gap:10px;margin-bottom:16px}
 .steps div{display:flex;gap:12px;align-items:flex-start;color:#c4cfda;font-size:15px}
-.steps b.nn{width:24px;height:24px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:700 12px Inter;flex:none;margin-top:1px;color:#fff}
+.steps b.nn{width:24px;height:24px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:700 12px Inter,system-ui,'Segoe UI',Arial,sans-serif;flex:none;margin-top:1px;color:#fff}
 .cookies{border:1px solid var(--line);border-radius:10px;overflow:hidden;font:500 12.5px Menlo,Consolas,'DejaVu Sans Mono',monospace;background:#0c0f14;margin-bottom:16px}
 .cookies div{display:grid;grid-template-columns:130px 1fr 110px;padding:7px 12px;color:#7f8c9a;border-top:1px solid #1b222c}
 .cookies div:first-child{border-top:0;background:#141a22;color:#9fb0c2;font-weight:700}
@@ -86,9 +86,9 @@ input[type=range]{width:100%;accent-color:var(--mine);margin:12px 0 4px}
 .sv b{color:#fff}
 .keys{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
 .keys span{background:#171d26;border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;color:#c4cfda}
-.keys kbd{font:700 12px Inter;background:#2a3442;border-radius:5px;padding:2px 6px;margin-right:6px;color:#fff}
+.keys kbd{font:700 12px Inter,system-ui,'Segoe UI',Arial,sans-serif;background:#2a3442;border-radius:5px;padding:2px 6px;margin-right:6px;color:#fff}
 .done{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1}
-.bigtick{width:92px;height:92px;border-radius:50%;background:var(--mine);color:#04210f;display:grid;place-items:center;font:800 54px/1 Inter;margin-bottom:22px;box-shadow:0 0 0 12px #1fbf6b22;transform:scale(.4);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+.bigtick{width:92px;height:92px;border-radius:50%;background:var(--mine);color:#04210f;display:grid;place-items:center;font:800 54px/1 Inter,system-ui,'Segoe UI',Arial,sans-serif;margin-bottom:22px;box-shadow:0 0 0 12px #1fbf6b22;transform:scale(.4);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
 .sc.show .bigtick{transform:none}
 .fnd{padding:9px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;display:flex;align-items:center;gap:16px}
 .fnd .ic{width:36px;height:36px;border-radius:10px;background:#1fbf6b22;color:var(--mine-text);display:grid;place-items:center;font-weight:800;font-size:18px}
@@ -97,10 +97,15 @@ input[type=range]{width:100%;accent-color:var(--mine);margin:12px 0 4px}
 .stab{display:flex;gap:6px;margin-bottom:22px;border-bottom:1px solid var(--line)}
 .stab div{padding:10px 16px;color:#7f8c9a;font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
 .stab div.cur{color:#fff;border-color:var(--mine)}
-.trow{display:grid;grid-template-columns:34px 1fr 150px 92px;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:10px}
-.trow .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter;color:#9fb0c2}
-.trow b{font:700 16px Inter}.trow small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+.trow{display:grid;grid-template-columns:34px 1fr 150px 74px 70px;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:10px}
+.trow .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter,system-ui,'Segoe UI',Arial,sans-serif;color:#9fb0c2}
+.trow b{font:700 16px Inter,system-ui,'Segoe UI',Arial,sans-serif}.trow small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
 .trow .id{font:500 13px Menlo,Consolas,'DejaVu Sans Mono',monospace;color:#9fb0c2}
+.trow .mv{display:flex;gap:6px;justify-self:end}
+.trow .mv span{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;cursor:pointer;color:#cfd8e2;font-size:15px;user-select:none}
+.trow .mv span:hover{filter:brightness(1.3)}
+.trow .mv span.off{opacity:.25;pointer-events:none}
+.ord{color:var(--muted);font-size:13px;margin:-8px 0 14px}
 .trow .rm{justify-self:end;color:#ff7b80;font-weight:700;font-size:13px;cursor:pointer}
 .addbox{padding:14px;border-radius:12px;border:1.5px dashed #3a4a5e;color:#9fc5ae;font-weight:700;text-align:center;margin-bottom:10px;cursor:pointer}
 .msg{margin-top:12px;font-size:14px;color:#ff9a9d;min-height:20px}
@@ -385,10 +390,13 @@ function drawTab(){
   var b = $('#tabbody');
   if (S.tab === 'teams') {
     var rows = S.teams.map(function(t, i){
-      return '<div class="trow"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><small>' + (t.platform === 'sleeper' ? 'Sleeper' : 'ESPN') + (t.median_top ? ' &middot; weekly median' : '') + '</small></div><div class="id">' + esc(t.league_id) + '</div><div class="rm" data-i="' + i + '">Remove</div></div>';
+      return '<div class="trow"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><small>' + (t.platform === 'sleeper' ? 'Sleeper' : 'ESPN') + (t.median_top ? ' &middot; weekly median' : '') + '</small></div><div class="id">' + esc(t.league_id) + '</div><div class="mv"><span class="' + (i === 0 ? 'off' : '') + '" data-up="' + i + '" title="Show earlier in the ticker">&#9650;</span><span class="' + (i === S.teams.length - 1 ? 'off' : '') + '" data-down="' + i + '" title="Show later in the ticker">&#9660;</span></div><div class="rm" data-i="' + i + '">Remove</div></div>';
     }).join('');
-    b.innerHTML = rows + (S.teams.length < S.max ? '<div class="addbox" id="add">+ Add a team</div>' : '<div class="sub">The ticker shows up to ' + S.max + ' teams.</div>') + '<div id="newbox"></div>';
+    b.innerHTML = (S.teams.length > 1 ? '<div class="ord">The ticker shows your teams in this order, left to right. Use the arrows to change it, then Save and apply.</div>' : '') + rows + (S.teams.length < S.max ? '<div class="addbox" id="add">+ Add a team</div>' : '<div class="sub">The ticker shows up to ' + S.max + ' teams.</div>') + '<div id="newbox"></div>';
     $$('.rm').forEach(function(r){ r.onclick = function(){ S.teams.splice(+r.dataset.i, 1); drawTab(); }; });
+    var swap = function(i, j){ if (j < 0 || j >= S.teams.length) return; var t = S.teams[i]; S.teams[i] = S.teams[j]; S.teams[j] = t; drawTab(); };
+    $$('[data-up]').forEach(function(a){ a.onclick = function(){ swap(+a.dataset.up, +a.dataset.up - 1); }; });
+    $$('[data-down]').forEach(function(a){ a.onclick = function(){ swap(+a.dataset.down, +a.dataset.down + 1); }; });
     if ($('#add')) $('#add').onclick = function(){ addTeamBox(); };
   } else if (S.tab === 'espn') {
     b.innerHTML = '<div class="sub">Your ESPN codes are saved on this computer' + (S.hasCodes ? '' : ' (none yet)') + '. Paste new ones only if ESPN stops working.</div>' +
