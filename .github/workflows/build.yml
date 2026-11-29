@@ -1,0 +1,50 @@
+name: Build and publish the app
+
+# Run it by hand: Actions tab -> "Build and publish the app" -> Run workflow -> type the new version number (like 1.0.1).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, for example 1.0.1 (higher than the last one)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-14, name: mac-apple-silicon, arch: arm64 }
+          - { os: macos-15-intel, name: mac-intel, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Bundle the Python part
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pyinstaller --noconfirm --clean server.spec
+      - name: Install app tools
+        run: npm install
+      - name: Set the version number
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
+      - name: Build and publish (Windows)
+        if: matrix.name == 'windows'
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish (Mac)
+        if: matrix.name != 'windows'
+        run: npx electron-builder --mac --${{ matrix.arch }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
