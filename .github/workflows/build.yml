@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: windows }
-          - { os: macos-14, name: mac-apple-silicon, arch: arm64 }
+          - { os: macos-latest, name: mac-apple-silicon, arch: arm64 }
           - { os: macos-15-intel, name: mac-intel, arch: x64 }
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.name }}
