@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fantasy Ticker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:rgba(20,23,28,.8); --strip:#1c222b; --line:#2a3038; --muted:#b8c2cc;
+  --mine:#1fbf6b; --mine-ink:#04210f; --mine-text:#4be08e; --mine-tint:rgba(31,191,107,.18);
+  --opp:#ff5a5f; --opp-ink:#2a0306; --opp-text:#ff7b80; --opp-tint:rgba(255,90,95,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--strip);overflow:hidden;font-family:'Inter',system-ui,sans-serif;color:#f4f6f8}
+#app{position:fixed;left:0;right:0;bottom:0;height:168px}
+/* app-window mode: see-through background */
+html.tr,html.tr body{background:transparent}
+/* bar at the top of the screen: alert tabs drop down below it */
+html.top #app{top:0;bottom:auto;display:flex;flex-direction:column-reverse}
+html.top #strip .col{align-items:flex-start}
+html.top .tab{border-radius:0 0 10px 10px;animation-name:tabInTop}
+@keyframes tabInTop{0%,4%{transform:translateY(-70px)}12%{transform:translateY(6px)}16%,76%{transform:translateY(0)}84%,100%{transform:translateY(-70px)}}
+
+/* ---------- strip above the bar (alert tabs live here) ---------- */
+#strip{display:flex;height:64px;align-items:flex-end}
+#strip .sp{flex:none;width:96px}
+#strip .col{flex:1 1 0;min-width:0;height:64px;overflow:hidden;display:flex;align-items:flex-end}
+.tab{width:100%;height:52px;display:flex;align-items:center;gap:16px;padding:0 20px;border-radius:10px 10px 0 0;animation:tabIn 6.5s ease-out forwards}
+.tab.mine{background:var(--mine);color:var(--mine-ink)}
+.tab.opp{background:var(--opp);color:var(--opp-ink)}
+.tab .num{flex:none;font:800 40px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+.tab .num.done{animation:numLand .35s ease-out}
+.tab .av{position:relative;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(0,0,0,.2)}
+.tab .av svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.tab .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.tab .num.word{font-size:34px;letter-spacing:.05em}
+.tab.big{position:relative;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 0 22px rgba(255,255,255,.35)}
+.tab.big::after{content:'';position:absolute;top:0;left:0;width:120px;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-200px) skewX(-20deg);z-index:2;animation:bigSweep 1.3s ease-in-out 4.2s 2}
+@keyframes bigSweep{from{transform:translateX(-200px) skewX(-20deg)}to{transform:translateX(1900px) skewX(-20deg)}}
+.tab .bp{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 9px 3px 7px;border-radius:999px;vertical-align:3px;font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.18em;background:var(--mine-ink);color:var(--mine-text)}
+.tab.opp .bp{background:var(--opp-ink);color:var(--opp-text)}
+.tab .fx{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;border-radius:inherit}
+.tab .fx .bgl{position:absolute;inset:0;background:radial-gradient(ellipse at center,var(--bg1) 0%,var(--bg2) 78%);animation:fxBg .7s ease-in 2.95s forwards}
+.tab .fx.g{--t:#b8ffd6;--c:#4be08e;--cg:#1fbf6b;--bg1:#103d26;--bg2:#030d07;--fl:#b9ffd7}
+.tab .fx.r{--t:#ffc0c3;--c:#ff7b80;--cg:#ff3b42;--bg1:#4d1117;--bg2:#120305;--fl:#ffc4c6}
+.tab .fx svg.lt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:.8;filter:drop-shadow(0 0 5px var(--cg)) drop-shadow(0 0 12px var(--cg))}
+.tab .fx svg.lt path{fill:none;stroke:var(--c);stroke-linejoin:miter;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;animation:fxBolt .75s linear forwards}
+.tab .fx svg.lt path.a{stroke-width:3;animation-delay:.9s}
+.tab .fx svg.lt path.a2{stroke-width:1.5;stroke:#fff;animation-delay:.92s}
+.tab .fx svg.lt path.b{stroke-width:3;animation-delay:1.35s}
+.tab .fx svg.lt path.b2{stroke-width:1.5;stroke:#fff;animation-delay:1.37s}
+.tab .fx .fl{position:absolute;inset:0;background:var(--fl);opacity:0;animation:fxFlash .28s ease-out forwards}
+.tab .fx .shard{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;animation:fxText .6s linear .9s forwards,fxShatter 1.9s linear 2.3s forwards}
+.tab .fx .bt{display:flex;align-items:center;gap:14px;font:800 42px/1 'Barlow Condensed',sans-serif;letter-spacing:.34em;padding-left:.34em;color:var(--t);text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 10px var(--cg),0 0 26px var(--cg);white-space:nowrap}
+.tab .fx .bt svg{width:34px;height:34px;filter:drop-shadow(0 0 6px var(--cg))}
+@keyframes fxBg{to{opacity:0}}
+@keyframes fxBolt{0%{stroke-dashoffset:1;opacity:1}16%{stroke-dashoffset:0;opacity:1}26%{opacity:.15}34%{opacity:1}46%{opacity:.25}54%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes fxFlash{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
+@keyframes fxText{0%{opacity:0;transform:scale(1.5)}10%{opacity:1;transform:scale(1)}20%{opacity:.55}30%{opacity:1}42%{opacity:.7}52%,100%{opacity:1;transform:scale(1)}}
+@keyframes fxShatter{0%{opacity:1;transform:none;animation-timing-function:ease-out}16%{opacity:1;transform:translate(calc(var(--dx)*.28),calc(var(--dy)*-.45)) rotate(calc(var(--rot)*.25)) scale(1.06);animation-timing-function:ease-in}72%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.55)}}
+.tab .sep{flex:none;width:2px;height:30px;background:currentColor;opacity:.35}
+.tab .txt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.tab .pn{font:700 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .pn span{font-weight:600}
+.tab .pd{font:600 14px/1 'Inter',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* alert tab: dark card with a colour accent */
+.tab{border-radius:12px 12px 0 0;color:#f4f6f8;border:1px solid rgba(255,255,255,.08);border-top:3px solid var(--c);background:linear-gradient(180deg,#27303c,#161b23);box-shadow:0 -6px 20px var(--cg),inset 0 0 40px var(--ct)}
+.tab.mine,.tab.opp{background:linear-gradient(180deg,#27303c,#161b23);color:#f4f6f8}
+.tab.mine{--c:#1fbf6b;--ct:rgba(31,191,107,.16);--cg:rgba(31,191,107,.28);--cx:#4be08e;--ink:var(--mine-ink)}
+.tab.opp{--c:#ff5a5f;--ct:rgba(255,90,95,.16);--cg:rgba(255,90,95,.28);--cx:#ff7b80;--ink:var(--opp-ink)}
+.tab .num{color:var(--cx);text-shadow:0 0 16px var(--c)}
+.tab .av{background:#0f1319;box-shadow:0 0 0 2px var(--c)}
+.tab .sep{background:var(--c);opacity:.7;width:2px}
+.tab .pn{color:#fff;letter-spacing:.05em}
+.tab .pn span{color:var(--cx)}
+.tab .pd{color:#aab4c0}
+html.top .tab{border-radius:0 0 12px 12px;border-top:1px solid rgba(255,255,255,.08);border-bottom:3px solid var(--c);box-shadow:0 6px 20px var(--cg),inset 0 0 40px var(--ct)}
+/* "No Gain": a quiet gray tab; only the ring round the photo says whose player it is (green = yours, red = the opponent's) */
+.tab.gray{--c:#8f9aa7;--ct:rgba(143,154,167,.10);--cg:rgba(143,154,167,.16);--cx:#c5cdd6}
+.tab.gray .num{text-shadow:none}
+.tab.gray.s-mine .av{box-shadow:0 0 0 2px #1fbf6b}
+.tab.gray.s-opp .av{box-shadow:0 0 0 2px #ff5a5f}
+.tab .num.word.long{font-size:30px;letter-spacing:.06em}
+/* a stack (quarterback + pass catcher on the same play): two overlapping photos */
+.tab .av.b{margin-left:-30px}
+.td .av.b{margin-left:-30px}
+.tab.big{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 -6px 24px var(--cg),0 0 22px rgba(255,255,255,.3)}
+@keyframes tabIn{0%,4%{transform:translateY(70px)}12%{transform:translateY(-6px)}16%,76%{transform:translateY(0)}84%,100%{transform:translateY(70px)}}
+@keyframes numLand{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* ---------- the bar ---------- */
+#bar{position:relative;height:104px;display:flex;background:var(--bg);overflow:hidden}
+.lbl{flex:none;width:96px;background:#d00000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.lbl .a{font:800 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.lbl .b{font:600 12px/1 'Inter',sans-serif;white-space:nowrap}
+.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#7cffb2}
+.dot.stale{background:#ffd24a}.dot.err{background:#fff;box-shadow:0 0 0 2px #7a0000}
+#msg{position:absolute;left:96px;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font:600 20px/1.2 'Inter',sans-serif;color:var(--muted);padding:0 24px;text-align:center}
+
+.cell{flex:1 1 0;min-width:0;padding:10px 12px;display:flex;align-items:center;gap:8px;border-left:1px solid var(--line);transition:background-color .4s}
+.c4 .cell{padding:10px 8px;gap:6px}
+.c4 .sc{width:84px;font-size:28px}
+.c4 .wp{width:84px}
+.c4 .nm{font-size:17px}
+.side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:5px}
+.side.l{align-items:flex-start;text-align:left}
+.side.r{align-items:flex-end;text-align:right}
+.nm{overflow-wrap:anywhere;font:700 19px/1.05 'Barlow Condensed',sans-serif;color:#f4f6f8;padding:2px 0;border-radius:4px;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transition:background-color .3s,color .3s,padding .3s}
+.pj{font:500 13px/1 'Inter',sans-serif;color:var(--muted)}
+.rec{margin-left:6px;font:600 14px/1 'Inter',sans-serif;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec.pre{margin-left:0;margin-right:6px}
+.cell.lit-mine .side.l .rec,.cell.lit-opp .side.r .rec{color:inherit;opacity:.7}
+.sc{flex:none;width:100px;height:38px;overflow:hidden;font:800 32px/38px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#fff;transition:color .3s}
+.sc.l{text-align:right;margin-right:14px}
+.sc.r{text-align:left;margin-left:14px}
+.sc .v{display:inline-block}
+.sc .v.roll{animation:roll .6s cubic-bezier(.2,.9,.3,1)}
+@keyframes roll{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+.wp{flex:none;width:100px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.wp .lab{font:600 11px/1 'Inter',sans-serif;letter-spacing:.14em;color:var(--muted)}
+.wp .tr{margin-left:7px;letter-spacing:.02em;font-weight:700}
+.wp .tr.up{color:var(--mine-text)}.wp .tr.dn{color:var(--opp-text)}
+.wp .track{width:100px;height:6px;border-radius:3px;background:#4a5260;overflow:hidden}
+.wp .fill{height:6px;width:50%;background:#e8ecf1;transition:width 1s ease,background-color .8s ease}
+.wp .fill.g{background:var(--mine)}
+.wp .track{transition:background-color .8s ease}
+.wp .track.r{background:var(--opp)}.wp .fill.r{background:#4a1d22}   /* you are the underdog: the other team's share shows in red, so 0% is a fully red bar */
+.wp .nums{width:100px;display:flex;justify-content:space-between;font:700 16px/1 'Barlow Condensed',sans-serif}
+.wp .nums .a{color:#fff}.wp .nums .b{color:var(--muted)}
+.wp .md{display:none;align-items:center;gap:6px;margin-top:2px;font:600 12px/1 'Inter',sans-serif;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+.wp .md b{font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:#fff;font-variant-numeric:tabular-nums}
+.wp .md.hi b{color:var(--mine-text)}.wp .md.lo b{color:var(--opp-text)}
+
+@keyframes closePulse{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 0 12px rgba(255,255,255,.05)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 34px rgba(255,255,255,.2)}}
+.cell.close{animation:closePulse 2.2s ease-in-out infinite}
+/* matchup box when it lights up: accent line along the top (joins the alert tab), tint fading downward, glowing score.
+   No box around the team name; the name is coloured instead. It is green only when your team is gaining points. */
+.cell.lit-mine{--lc:var(--mine);--lt:var(--mine-text)}
+.cell.lit-opp{--lc:var(--opp);--lt:var(--opp-text)}
+.cell.lit-mine.neg{--lc:var(--opp);--lt:var(--opp-text)}   /* your player losing points: red */
+.cell.lit-opp.neg{--lc:var(--mine);--lt:var(--mine-text)}  /* an opponent losing points: green */
+.cell.lit-mine,.cell.lit-opp{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 32%,transparent) 0%,color-mix(in srgb,var(--lc) 5%,transparent) 100%);
+  box-shadow:inset 0 3px 0 var(--lc),inset 0 14px 22px -14px var(--lc)}
+html.top .cell.lit-mine,html.top .cell.lit-opp{box-shadow:inset 0 -3px 0 var(--lc),inset 0 -14px 22px -14px var(--lc)}
+.cell.lit-mine .sc.l,.cell.lit-opp .sc.r{color:var(--lt);text-shadow:0 0 14px var(--lc)}
+.cell.lit-opp.neg .sc.r{color:var(--opp-text);text-shadow:0 0 14px var(--opp)}   /* the other team losing points: its score is red too, only the box and tab are green */
+.cell.lit-mine .side.l .nm{color:var(--mine-text)}
+.cell.lit-opp .side.r .nm{color:var(--opp-text)}
+.cell.lit-mine.neg .side.l .nm{color:var(--opp-text)}
+.cell.lit-opp.neg .side.r .nm{color:var(--opp-text)}   /* the other team losing points is not gaining: its name stays red */
+
+/* ---------- lineup view (hotkey Ctrl+Alt+P): the three matchups as ESPN's phone app shows them, rising above the bar ---------- */
+#peek{position:fixed;left:0;right:0;bottom:104px;height:var(--ph,500px);z-index:0;display:flex;background:var(--bg);
+  opacity:0;visibility:hidden;transform:translateY(16px);pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s}
+#peek.on{opacity:1;visibility:visible;transform:none;transition:opacity .22s ease,transform .22s ease,visibility 0s}
+html.top #peek{bottom:auto;top:104px;transform:translateY(-16px)}
+html.top #peek.on{transform:none}
+#app{z-index:2}
+#peek .psp{flex:none;width:96px;background:rgba(8,10,14,.35);display:flex;align-items:center;justify-content:center}
+#peek .psp span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.5em;color:#6b7683}
+#peek .pcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+
+.pr{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);border-bottom:1px solid rgba(255,255,255,.06)}
+.pr:nth-child(odd){background:rgba(255,255,255,.028)}
+.pr .ps{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.34);font:700 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--muted)}
+.pr .pc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px;min-width:0}
+.pr .pi{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:3px}
+.pr .pc.l .pi{align-items:flex-start;text-align:left}
+.pr .pc.r .pi{align-items:flex-end;text-align:right}
+.pr .pn{max-width:100%;display:flex;align-items:center;gap:6px;font:700 20px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:#f4f6f8;white-space:nowrap}
+.pr .pn .nt{overflow:hidden;text-overflow:ellipsis}
+.pr .pn img{flex:none;width:19px;height:19px;object-fit:contain}
+.pr .pn .tm{flex:none;font:700 11px/1 'Inter',sans-serif;letter-spacing:.04em;color:var(--muted)}
+.pr .pn .q{flex:none;font:800 14px/1 'Inter',sans-serif;color:var(--opp-text)}
+.pr .pg{max-width:100%;display:flex;align-items:center;column-gap:9px;font:500 12px/1 'Inter',sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden}
+.pr .pc.r .pg{justify-content:flex-end}
+.pr .pg .gi{flex:none}
+.pr .pg .st{flex:1 1 0;min-width:0;height:12px;overflow:hidden;display:flex;flex-wrap:wrap;column-gap:10px;font:600 12px/12px 'Inter',sans-serif;font-variant-numeric:tabular-nums;color:#c3ccd6}
+.pr .pc.r .pg .st{justify-content:flex-end}
+.pr .pg .sg{flex:none;white-space:nowrap}
+.pr .pg.wrap{flex-wrap:wrap;row-gap:3px}
+.pr .pg.wrap .st{flex:0 0 100%}
+.pr .pg .st.none{color:#6b7683;font-weight:500}
+.pr .pg .ld{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mine);margin-right:5px;vertical-align:1px;box-shadow:0 0 6px var(--mine);animation:ldPulse 1.6s ease-in-out infinite}
+@keyframes ldPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pr .pp{flex:none;min-width:56px;position:relative}
+.pr .pc{position:relative}
+.pc.f1{background:rgba(255,205,40,.12);box-shadow:inset 0 0 0 1px rgba(255,205,40,.26)}
+.pc.f2{background:rgba(255,80,88,.2);box-shadow:inset 0 0 0 1px rgba(255,90,95,.45)}
+.fx-d{position:absolute;top:0;z-index:3;display:flex;align-items:center;gap:3px;font:800 22px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.85);animation:fxDRise 3.2s ease-out forwards}
+.fx-d.g{color:var(--mine-text)}.fx-d.r{color:var(--opp-text)}
+.pc.l .fx-d{right:calc(100% + 6px)}.pc.r .fx-d{left:calc(100% + 6px)}
+.fx-d svg{width:18px;height:18px}
+.fx-d.big{font-size:28px;animation-duration:4.8s}
+.fx-d.big svg{width:22px;height:22px}
+@keyframes fxDRise{0%{opacity:0;transform:translateY(8px) scale(.6)}7%{opacity:1;transform:translateY(0) scale(1.25)}13%{transform:scale(1)}80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+.pr .pc.l .pp{text-align:right}
+.pr .pc.r .pp{text-align:left}
+.pr .pp b{display:block;font:800 23px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.pr .pp b.none{color:#6b7683;font-weight:600}
+.pr .pp i{display:block;margin-top:4px;font:600 12px/1 'Inter',sans-serif;font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pr .pp i .u{color:var(--mine-text)}.pr .pp i .d{color:var(--opp-text)}
+
+/* ---------- touchdown takeover ---------- */
+.td{position:absolute;inset:0;display:flex;align-items:stretch;overflow:hidden;animation:tdWipe 7s ease-in-out forwards;
+  background:linear-gradient(100deg,var(--c-deep) 0%,var(--c-mid) 46%,var(--c-deep) 100%)}
+.td.mine{--c-main:#2de07f;--c-mid:#0f4d2a;--c-deep:#09301b;--c-chip:#2de07f;--c-ink:#03180c;--c-text:#6df0a8;--c-soft:#bfe6cf;--c-glow:rgba(45,224,127,.42)}
+.td.opp{--c-main:#ff5a5f;--c-mid:#5c1118;--c-deep:#3b0a0f;--c-chip:#ff6b70;--c-ink:#2a0306;--c-text:#ff8d91;--c-soft:#ffd2d4;--c-glow:rgba(255,90,95,.42)}
+.td::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c-main);box-shadow:0 0 26px var(--c-glow)}
+.td::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--c-main),transparent 72%)}
+.td .av{position:relative;flex:none;align-self:center;margin-left:34px;width:80px;height:80px;border-radius:50%;background:#1b2630;box-shadow:0 0 0 3px var(--c-main),0 0 28px var(--c-glow);overflow:hidden;animation:tdPop 7s ease-out forwards}
+.td .av svg{position:absolute;left:2px;top:2px}
+.td .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#1b2630}
+.td .who{position:relative;flex:1 1 0;min-width:0;align-self:center;margin-left:24px;display:flex;flex-direction:column;gap:7px;animation:tdSlide 7s ease-out forwards}
+.td .tag{display:flex;align-items:center;gap:9px;font:800 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.34em;color:var(--c-text)}
+.td .tag svg{flex:none}
+.td .who .pn{font:700 44px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td .who .pd{font:500 17px/1 'Inter',sans-serif;color:var(--c-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td .pts{position:relative;flex:none;align-self:center;height:72px;display:flex;align-items:center;gap:18px;padding:0 28px;border-left:1px solid rgba(255,255,255,.14);border-right:1px solid rgba(255,255,255,.14);animation:tdRise 7s ease-out forwards}
+.td .tot{display:flex;flex-direction:column;gap:7px}
+.td .cap{font:600 11px/1 'Inter',sans-serif;letter-spacing:.22em;color:var(--c-soft);opacity:.85}
+.td .chip{font:800 60px/.85 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 24px var(--c-glow)}
+.td .chip.done{animation:numLand .4s ease-out}
+.td .plus{font:800 32px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;padding:7px 15px;border-radius:999px;background:var(--c-chip);color:var(--c-ink);opacity:0;transform:scale(.5);transition:opacity .25s ease-out,transform .5s cubic-bezier(.2,1.7,.4,1)}
+.td .plus.on{opacity:1;transform:none}
+.td .sb{position:relative;flex:none;width:560px;padding:0 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.30));animation:tdRise 7s ease-out forwards}
+.td .sb .row{width:100%;display:flex;align-items:center;gap:12px}
+.td .sb .t{flex:1 1 0;min-width:0;display:flex;font:700 19px/1.05 'Barlow Condensed',sans-serif;color:#f4f6f8}
+.td .sb .t.l{justify-content:flex-end;text-align:right}
+.td .sb .t.r{justify-content:flex-start}
+.td .sb .t span{padding:2px 8px;border-radius:4px}
+.td .sb .t.hl span{background:none;color:var(--c-text)}   /* no box round the team name: just coloured text */
+.td .sb .s{flex:none;font:800 38px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.td .sb .s.hl{color:var(--c-text)}
+.td .sb .wl{font:600 12px/1 'Inter',sans-serif;letter-spacing:.14em;color:var(--c-soft)}
+.td .sb .wl b{color:#fff;font-weight:600}
+.td .sb .wl b.to{color:var(--c-text)}
+.td .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:tdFlash 7s linear forwards}
+.td .sweep{position:absolute;left:0;top:0;width:140px;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);opacity:0;pointer-events:none;animation:tdSweep 7s ease-in forwards}
+@keyframes tdWipe{0%{clip-path:inset(0 100% 0 0)}7%{clip-path:inset(0 0 0 0)}78%{clip-path:inset(0 0 0 0)}86%,100%{clip-path:inset(0 0 0 100%)}}
+@keyframes tdSweep{0%{transform:translateX(-300px) skewX(-20deg);opacity:.9}8%{transform:translateX(1920px) skewX(-20deg);opacity:.9}9%,100%{transform:translateX(1920px) skewX(-20deg);opacity:0}}
+@keyframes tdFlash{0%,6%{opacity:0}8%{opacity:.35}16%,100%{opacity:0}}
+@keyframes tdPop{0%,7%{transform:scale(0)}15%{transform:scale(1.15)}19%,100%{transform:scale(1)}}
+@keyframes tdSlide{0%,8%{transform:translateX(-60px);opacity:0}18%,100%{transform:translateX(0);opacity:1}}
+@keyframes tdRise{0%,13%{transform:translateY(22px);opacity:0}23%,100%{transform:translateY(0);opacity:1}}
+/* ---------- player ruled out: gray panel with glowing red edges, drops in from the top, OUT stamp ---------- */
+.td.hurt{--c-text:#ff8d91;--c-soft:#c9d0d8;--c-glow:rgba(255,70,75,.55);
+  background:linear-gradient(100deg,#171b22 0%,#232a34 50%,#171b22 100%);animation:hurtDrop 8.5s ease-out forwards}
+.td.hurt::before{display:none}
+.td.hurt::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;height:auto;background:none;pointer-events:none;
+  box-shadow:inset 0 0 0 2px rgba(255,80,85,.95),inset 0 0 30px rgba(255,60,65,.45);animation:edgeGlow 1.4s ease-in-out infinite}
+.td .stamp{position:relative;flex:none;align-self:center;margin-left:34px;padding:3px 16px;border:4px solid #ff5a5f;border-radius:8px;color:#fff;font:800 54px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em;transform:rotate(-6deg);text-shadow:0 0 16px rgba(255,70,75,.7);box-shadow:0 0 22px rgba(255,70,75,.5),inset 0 0 14px rgba(255,70,75,.25);animation:stampSlam 8.5s ease-out forwards}
+.td .stamp.small{font-size:30px;padding:9px 14px;letter-spacing:.1em}
+.td.hurt .av{margin-left:24px;box-shadow:0 0 0 3px #ff5a5f,0 0 26px var(--c-glow)}
+.td.hurt .av img,.td.hurt .av svg{filter:grayscale(1) brightness(.75)}
+.td .av .x{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28)}
+.td.hurt .tag{color:#ff8d91;font-size:15px}
+.td.hurt .who{gap:5px}
+.td.hurt .who .pn{font-size:40px}
+.td.hurt .who .pd{font-size:16px}
+.td.hurt .chip{text-shadow:0 0 22px rgba(255,70,75,.55)}
+.td.hurt .plus{display:none}
+.td.hurt .sb .t.hl span{background:none;color:var(--c-text)}
+.td.hurt .sb .wl b.to{color:var(--c-chip)}
+.td.hurt .sb .s.hl{color:var(--c-chip)}
+/* injury alert limited to the box of the matchup it is about (JS sets left / width to that box) */
+.td.box{right:auto}
+.td.hurt.box .stamp{margin-left:12px;font-size:36px;padding:2px 10px;border-width:3px;border-radius:7px}
+.td.hurt.box .stamp.small{font-size:19px;padding:5px 8px;letter-spacing:.05em}
+.td.hurt.box .av{margin-left:12px;width:64px;height:64px}
+.td.box .av svg{left:0;top:0;width:100%;height:100%}
+.td.hurt.box .who{margin-left:14px;gap:4px}
+.td.hurt.box .tag{font-size:12px;letter-spacing:.24em}
+.td.hurt.box .who .pn{font-size:30px}
+.td.hurt.box .who .pd{font-size:13px}
+.td.hurt.box .pts{height:64px;padding:0 14px;gap:0}
+.td.hurt.box .tot{gap:5px}
+.td.hurt.box .cap{font-size:9px;letter-spacing:.16em}
+.td.hurt.box .chip{font-size:44px}
+.td.hurt.box .sb{display:none}
+@keyframes edgeGlow{0%,100%{box-shadow:inset 0 0 0 2px rgba(255,80,85,.95),inset 0 0 22px rgba(255,60,65,.35)}50%{box-shadow:inset 0 0 0 2px rgba(255,115,120,1),inset 0 0 46px rgba(255,60,65,.75)}}
+@keyframes hurtDrop{0%{transform:translateY(-100%)}3.3%{transform:translateY(0)}4.5%{transform:translateX(-9px)}5.8%{transform:translateX(9px)}7%{transform:translateX(-5px)}8.2%,92%{transform:none}98%,100%{transform:translateY(-100%)}}
+@keyframes stampSlam{0%,4.1%{transform:rotate(-6deg) scale(3.2);opacity:0}7.4%{transform:rotate(-6deg) scale(.9);opacity:1}9.1%,100%{transform:rotate(-6deg) scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="peek"></div>
+<div id="app">
+  <div id="strip"><div class="sp"></div></div>
+  <div id="bar">
+    <div class="lbl"><div class="a">FANTASY</div><div class="b" id="lblB">LOADING</div><div class="dot" id="dot"></div></div>
+    <div id="msg">Loading…</div>
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var f1 = function(v){ return (Math.round(Number(v)*10)/10).toFixed(1); };
+  var trim2 = function(s){ return s.charAt(s.length - 1) === '0' ? s.slice(0, -1) : s; };   // 103.50 -> 103.5, 98.76 stays
+  var f2 = function(v){ return trim2((Math.round(Number(v)*100)/100).toFixed(2)); };   // team scores: 98.76, 103.5
+  var fd = function(v){ var a = Math.round(Math.abs(v)*100)/100; return (v<0?'−':'+') + a; };
+  // final text of a points number: one decimal when it lands on a tenth, otherwise two (e.g. +0.04)
+  var fdFinal = function(v){
+    var t = Math.abs(v) * 10;
+    return Math.abs(t - Math.round(t)) < 1e-6 ? (v<0?'−':'+') + Math.abs(v).toFixed(1) : fd(v);
+  };
+  // slot-wheel counter: starts at 0.0 and ticks up (or down) in steps of 0.1 until it reaches the points from the play,
+  // fast at first and slowing down as it settles
+  // signed = true : counts the points of one play, from +0.0 to e.g. +6.0 (or −0.0 to −2.0)
+  // signed = false: counts a running total, from `from` up to `to` (e.g. 12.4 to 18.4)
+  function countUp(el, from, to, wait, maxMs, signed, onDone, dec){
+    dec = dec == null ? 1 : dec;
+    var up = to >= from;
+    var n = Math.floor(Math.abs(to - from) * 10 + 1e-6);
+    var base = Math.round(from * 10);
+    var sg = to < 0 ? '−' : '+';
+    var fmt = function(v){ var s = Number(v).toFixed(dec); return dec === 2 ? trim2(s) : s; };
+    var final = signed ? fdFinal(to) : fmt(to);
+    var shownAt = function(k){ return signed ? sg + (k / 10).toFixed(1) : fmt(Number(from) + (up ? k : -k) / 10); };
+    el.textContent = final; el.style.minWidth = el.offsetWidth + 'px';   // reserve the final width so nothing jumps
+    el.textContent = signed ? sg + '0.0' : fmt(from);
+    var dur = Math.min(maxMs, Math.max(500, n * 30));
+    setTimeout(function(){
+      var t0 = performance.now(), shown = -1;
+      (function step(){
+        if (!el.isConnected) return;
+        var t = Math.min(1, (performance.now() - t0) / dur);
+        var k = Math.round(n * (1 - Math.pow(1 - t, 3)));
+        if (k !== shown){ shown = k; el.textContent = shownAt(k); }
+        if (t < 1) requestAnimationFrame(step);
+        else { el.textContent = final; if (onDone) onDone(); }
+      })();
+    }, wait);
+  }
+
+  var strip = $('#strip'), bar = $('#bar'), msg = $('#msg'), lblB = $('#lblB'), dot = $('#dot');
+  var cells = [], matchups = [], lastId = -1, started = false, toastTimer = null, lastDelay = null, lastOpacity = null, lastMuted = null, muted = false, curScale = null;
+  var Q = new URLSearchParams(location.search);
+  var IS_APP = Q.get('t') === '1';
+  if (IS_APP) document.documentElement.classList.add('tr');
+  if (Q.get('pos') === 'top') document.documentElement.classList.add('top');
+  function toast(t){
+    lblB.textContent = t;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastTimer = null; }, 2500);
+  }
+  var alertQ = [], alertBusy = [], alertTimer = [], tdQ = [], tdBusy = false;
+
+  function build(n){
+    strip.innerHTML = '<div class="sp"></div>';
+    Array.prototype.slice.call(bar.querySelectorAll('.cell')).forEach(function(e){ e.remove(); });
+    cells = []; alertQ = []; alertBusy = []; alertTimer = [];
+    bar.classList.toggle('c4', n >= 4);   // four matchups: slightly tighter boxes so the team names fit
+    for (var i = 0; i < n; i++){
+      var col = document.createElement('div'); col.className = 'col'; strip.appendChild(col);
+      var root = document.createElement('div'); root.className = 'cell';
+      root.innerHTML =
+        '<div class="side l"><div class="nm"></div><div class="pj"></div></div>' +
+        '<div class="sc l"><span class="v"></span></div>' +
+        '<div class="wp"><div class="lab">WIN %<span class="tr"></span></div><div class="track"><div class="fill"></div></div>' +
+        '<div class="nums"><span class="a"></span><span class="b"></span></div>' +
+        '<div class="md"><span>MEDIAN</span><b></b></div></div>' +
+        '<div class="sc r"><span class="v"></span></div>' +
+        '<div class="side r"><div class="nm"></div><div class="pj"></div></div>';
+      bar.insertBefore(root, msg);
+      cells.push({
+        root: root, col: col, timer: null,
+        nmL: $('.side.l .nm', root), pjL: $('.side.l .pj', root), vL: $('.sc.l .v', root),
+        nmR: $('.side.r .nm', root), pjR: $('.side.r .pj', root), vR: $('.sc.r .v', root),
+        fill: $('.fill', root), track: $('.track', root), tr: $('.lab .tr', root), wA: $('.nums .a', root), wB: $('.nums .b', root), md: $('.md', root), mdv: $('.md b', root)
+      });
+      alertQ[i] = []; alertBusy[i] = false;
+    }
+  }
+
+  // ---- injury sounds (made on the fly, no sound files). Ctrl+Alt+S mutes / unmutes.
+  // OUT: a heavy cinematic hit (deep boom + crack) and a slow falling minor figure on mallet bells, with a long stadium-size echo
+  // QUESTIONABLE / DOUBTFUL: a nervous double heartbeat, then two bell notes that rise a small step and never resolve
+  // <sound>
+  function playInjury(ctx, kind, t0){
+    var master = ctx.createGain(); master.gain.value = 0.9;
+    var comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+    // big-room echo: a generated impulse that fades out over about two seconds, darkened a little
+    var irLen = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++){
+      var d = ir.getChannelData(ch), last = 0;
+      for (var i = 0; i < irLen; i++){
+        var x = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6);
+        last = last * 0.55 + x * 0.45; d[i] = last;
+      }
+    }
+    var verb = ctx.createConvolver(); verb.buffer = ir;
+    var wet = ctx.createGain(); wet.gain.value = kind === 'out' ? 0.55 : 0.4;
+    verb.connect(wet); wet.connect(master);
+    var bus = ctx.createGain(); bus.connect(master); bus.connect(verb);
+    function env(g, t, a, dec, vol){
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    }
+    function thud(t, from, to, len, vol){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * 0.45);
+      env(g, t, 0.004, len, vol); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + 0.1);
+    }
+    function crack(t, vol){
+      var n = Math.floor(ctx.sampleRate * 0.2), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+      var g = ctx.createGain(); env(g, t, 0.002, 0.16, vol);
+      src.connect(f); f.connect(g); g.connect(bus); src.start(t);
+    }
+    // mallet bell: a sine whose pitch is bent by a fast-fading second oscillator (FM), so it starts bright and mellows out
+    function bell(t, freq, len, vol){
+      var car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+      car.type = 'sine'; car.frequency.value = freq;
+      mod.type = 'sine'; mod.frequency.value = freq * 3.01;
+      mg.gain.setValueAtTime(freq * 1.5, t); mg.gain.exponentialRampToValueAtTime(freq * 0.04, t + len * 0.55);
+      mod.connect(mg); mg.connect(car.frequency);
+      env(g, t, 0.004, len, vol);
+      car.connect(g); g.connect(bus);
+      car.start(t); mod.start(t); car.stop(t + len + 0.1); mod.stop(t + len + 0.1);
+    }
+    if (kind === 'out'){
+      thud(t0, 140, 34, 1.3, 0.75);                 // the hit
+      crack(t0, 0.35);
+      bell(t0 + 0.04, 146.8, 1.8, 0.30);            // low D under everything
+      bell(t0 + 0.30, 440.0, 1.1, 0.20);            // A  \\
+      bell(t0 + 0.58, 349.2, 1.1, 0.20);            // F   > a slow falling D minor figure: bad news
+      bell(t0 + 0.90, 293.7, 1.6, 0.24);            // D  /
+      thud(t0 + 0.90, 80, 40, 1.0, 0.35);           // second, softer hit as it lands
+    } else {
+      thud(t0, 110, 55, 0.35, 0.32);                // lub
+      thud(t0 + 0.24, 100, 52, 0.35, 0.24);         // dub  (a nervous heartbeat)
+      bell(t0 + 0.62, 440.0, 1.0, 0.20);            // A
+      bell(t0 + 0.92, 523.3, 1.6, 0.18);            // C  (a minor third up: unsure, unresolved)
+    }
+  }
+  // </sound>
+  var AC = null;
+  function chime(kind){
+    if (muted) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      playInjury(AC, kind, AC.currentTime + 0.02);
+    } catch (e) {}
+  }
+
+  function setText(el, t){ if (el.textContent !== t) el.textContent = t; }
+  function setScore(el, t){
+    if (el.textContent !== t){
+      var had = el.textContent !== '';
+      el.textContent = t;
+      if (started && had){ el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll'); }
+    }
+  }
+
+  // ---- lineup view: the three matchups' starters side by side, laid out like ESPN's phone app
+  var peekEl = $('#peek'), peekOn = false, peekCols = [], peekKeys = [];
+  var fpts = function(v){ var t = Math.abs(v) * 10; return Math.abs(t - Math.round(t)) < 1e-6 ? v.toFixed(1) : v.toFixed(2); };
+  function peekCell(p, side){
+    if (!p) return '<div class="pc ' + side + '"></div>';
+    var logo = p.team ? '<img src="https://a.espncdn.com/i/teamlogos/nfl/500/' + esc(String(p.team).toLowerCase()) + '.png" alt="' + esc(p.team) +
+      '" onerror="var s=document.createElement(\'span\');s.className=\'tm\';s.textContent=this.alt;this.replaceWith(s)">' : '';
+    var q = p.inj ? '<span class="q">' + esc(p.inj) + '</span>' : '';
+    var nm = '<span class="nt">' + esc(p.name) + '</span>';
+    var pi = '<div class="pi"><div class="pn">' + (side === 'l' ? nm + logo + q : q + logo + nm) + '</div>' +
+      '<div class="pg"><span class="gi">' + (p.live ? '<span class="ld"></span>' : '') + esc(p.info || '') + '</span>' +
+      (p.stats ? '<span class="st' + (p.stats === 'No stats' ? ' none' : '') + '">' + p.stats.split(' | ').map(function(g){ return '<span class="sg">' + esc(g) + '</span>'; }).join('') + '</span>' : '') + '</div></div>';
+    var arrow = p.arrow > 0 ? '<span class="u">▲</span>' : (p.arrow < 0 ? '<span class="d">▼</span>' : '');
+    var pp = '<div class="pp"><b' + (p.pts == null ? ' class="none"' : '') + '>' + (p.pts == null ? '–' : fpts(p.pts)) + '</b>' +
+      (p.proj == null ? '' : '<i>' + arrow + f1(p.proj) + '</i>') + '</div>';
+    return '<div class="pc ' + side + (p.field === 2 ? ' f2' : (p.field === 1 ? ' f1' : '')) + '" data-pid="' + esc(String(p.pid == null ? '' : p.pid)) + '">' + (side === 'l' ? pi + pp : pp + pi) + '</div>';
+  }
+  // ESPN hands the lineup over in no particular order, so sort it: QB, RB, RB, WR, WR, TE, FLX, D/ST, K (top to bottom,
+  // whether the ticker is at the top or at the bottom of the screen).
+  var SLOT_RANK = {QB: 0, RB: 2, WR: 3, TE: 4, FLX: 5, SFLX: 5.5, OP: 5.5, SUPERFLEX: 5.5, 'D/ST': 6, K: 7};   // super flex sits right after the flex spots
+  function bySlot(list){
+    return list.map(function(p, i){ return [SLOT_RANK[p.slot] != null ? SLOT_RANK[p.slot] : 8, i, p]; })
+      .sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }).map(function(x){ return x[2]; });
+  }
+  var PEEK_MINROWS = 9, PEEK_MAXH = 666, PEEK_ROWH = 500 / 9;   // the view grows with extra spots (super flex, a third flex...); the window leaves room for 12 rows
+  function peekRows(r, total){   // one html string per row, padded to `total` rows so every column lines up
+    if (!r) return [];
+    var mine = bySlot(r.mine), opp = bySlot(r.opp);
+    var n = Math.max(mine.length, opp.length, total || 0), out = [];
+    for (var i = 0; i < n; i++){
+      var L = mine[i], R = opp[i];
+      out.push(peekCell(L, 'l') + '<div class="ps">' + esc(L || R ? (L || R).slot : '') + '</div>' + peekCell(R, 'r'));
+    }
+    return out;
+  }
+  // if a player's stat line does not fit next to his game info it drops to its own line below, so it is never cut off
+  function fitStats(root){
+    Array.prototype.slice.call(root.querySelectorAll('.pg')).forEach(function(pg){
+      var st = pg.querySelector('.st'); if (!st) return;
+      pg.classList.remove('wrap');
+      var gs = st.querySelectorAll('.sg'), need = 0;
+      for (var i = 0; i < gs.length; i++) need += gs[i].offsetWidth + (i ? 10 : 0);
+      if (need > st.clientWidth + 0.5) pg.classList.add('wrap');
+    });
+  }
+  function fitAll(){ peekCols.forEach(function(c){ fitStats(c); }); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (peekOn) fitAll(); });
+  function renderPeek(ms){
+    if (peekCols.length !== ms.length){
+      peekEl.innerHTML = '<div class="psp"><span>LINEUPS</span></div>';
+      peekCols = []; peekKeys = [];
+      ms.forEach(function(){ var c = document.createElement('div'); c.className = 'pcol'; peekEl.appendChild(c); peekCols.push(c); });
+    }
+    var total = PEEK_MINROWS;
+    ms.forEach(function(m){ if (m.roster) total = Math.max(total, m.roster.mine.length, m.roster.opp.length); });
+    var rh = Math.min(PEEK_ROWH, PEEK_MAXH / total);
+    peekEl.style.setProperty('--ph', Math.round(total * rh) + 'px');
+    ms.forEach(function(m, i){
+      var key = total + JSON.stringify(m.roster || null);
+      if (peekKeys[i] === key) return;
+      peekKeys[i] = key;
+      var rows = peekRows(m.roster, total), col = peekCols[i];
+      if (col.children.length !== rows.length){   // different number of rows: build them again
+        col.innerHTML = '';
+        rows.forEach(function(html){ var d = document.createElement('div'); d.className = 'pr'; d.__h = html; d.innerHTML = html; col.appendChild(d); });
+        fitStats(col);
+      } else {   // otherwise only touch the rows that changed, so a running animation is not cut off
+        rows.forEach(function(html, k){ var d = col.children[k]; if (d.__h !== html){ carryFx(d, html); fitStats(d); } });
+      }
+    });
+  }
+  // a player scored (or lost points) while the lineup view is open: just a plain "+5" / "-1.2" (a football for a touchdown)
+  // beside his points, green or red depending on whose team he is on. No box, no flash.
+  function peekPulseOne(i, side, pid, delta, td, good){
+    var col = peekCols[i];
+    if (!peekOn || !col || pid == null) return;
+    var c = col.querySelector('.pc.' + (side === 'mine' ? 'l' : 'r') + '[data-pid="' + String(pid).replace(/["\\]/g, '') + '"]');
+    if (!c) return;
+    var pp = $('.pp', c); if (!pp) return;
+    Array.prototype.slice.call(c.querySelectorAll('.fx-d')).forEach(function(e){ e.remove(); });
+    var d = document.createElement('span');
+    d.className = 'fx-d ' + (good ? 'g' : 'r') + (td ? ' big' : '');
+    d.innerHTML = (td ? BALL : '') + esc(fdFinal(delta));
+    d.__t0 = Date.now();
+    pp.appendChild(d);
+    setTimeout(function(){ if (d.parentNode) d.remove(); }, td ? 4900 : 3300);
+  }
+  // when a row is redrawn (a new number arrived) the "+5" that is still on screen is moved into the new row, not restarted
+  function carryFx(row, html){
+    var old = Array.prototype.slice.call(row.querySelectorAll('.fx-d')).map(function(e){
+      return {e: e, left: !!e.closest('.pc.l')};
+    });
+    row.__h = html; row.innerHTML = html;
+    old.forEach(function(o){
+      var pp = row.querySelector('.pc.' + (o.left ? 'l' : 'r') + ' .pp');
+      if (pp){ o.e.style.animationDelay = (-(Date.now() - (o.e.__t0 || Date.now()))) + 'ms'; pp.appendChild(o.e); }
+    });
+  }
+  function peekPulse(ev){
+    if (!peekOn || (ev.kind || 'play') !== 'play' || !ev.delta) return;
+    var good = goodFor(ev);
+    if (ev.name2){
+      peekPulseOne(ev.i, ev.side, ev.pid, ev.d1 != null ? ev.d1 : ev.delta, ev.td, good);
+      peekPulseOne(ev.i, ev.side, ev.pid2, ev.d2 != null ? ev.d2 : ev.delta, ev.td, good);
+    } else peekPulseOne(ev.i, ev.side, ev.pid, ev.delta, ev.td, good);
+  }
+  window.setPeek = function(on){
+    peekOn = !!on; peekEl.classList.toggle('on', peekOn);
+    if (peekOn){   // lineup view open: the small play alerts in the matchup boxes pause (touchdown + injury banners still show)
+      Object.keys(alertQ).forEach(function(k){
+        alertQ[k].length = 0; alertBusy[k] = false; clearTimeout(alertTimer[k]);
+        var c = cells[k]; if (c && c.col) c.col.innerHTML = '';
+      });
+    }
+    if (peekOn && matchups.length){ renderPeek(matchups); fitAll(); }
+  };
+
+  function applyState(s){
+    var st = s.status || {};
+    var realErr = st.error && !/^starting/i.test(st.error);
+    dot.className = 'dot ' + (realErr ? 'err' : (st.age > 60 ? 'stale' : ''));
+    dot.title = st.error || '';
+    if (typeof s.delay === 'number'){
+      if (lastDelay !== null && s.delay !== lastDelay) toast('DELAY ' + s.delay + 's');
+      lastDelay = s.delay;
+    }
+    if (typeof s.opacity === 'number'){
+      document.documentElement.style.setProperty('--bg', 'rgba(20,23,28,' + s.opacity + ')');
+      if (lastOpacity !== null && s.opacity !== lastOpacity) toast('SEE-THROUGH ' + Math.round(s.opacity * 100) + '%');
+      lastOpacity = s.opacity;
+    }
+    if (typeof s.muted === 'boolean'){
+      if (lastMuted !== null && s.muted !== lastMuted) toast(s.muted ? 'SOUND OFF' : 'SOUND ON');
+      lastMuted = s.muted; muted = s.muted;
+    }
+    if (!IS_APP && s.scale && s.scale !== curScale){
+      curScale = s.scale;
+      document.documentElement.style.zoom = s.scale;
+    }
+    if (!s.matchups || !s.matchups.length){
+      msg.style.display = 'flex';
+      // just starting up is not a problem: say Loading. Real errors still show.
+      var starting = !st.error || /^starting/i.test(st.error);
+      msg.textContent = starting ? 'Loading…' : ('ESPN problem: ' + st.error);
+      return;
+    }
+    msg.style.display = 'none';
+    if (cells.length !== s.matchups.length) build(s.matchups.length);
+    if (!toastTimer) lblB.textContent = st.error ? 'ERROR' : (s.week ? 'WEEK ' + s.week : 'LIVE');
+    s.matchups.forEach(function(m, i){
+      var c = cells[i];
+      setName(c.nmL, m.my, m.myRec, false); setName(c.nmR, m.opp, m.oppRec, true);
+      var tail = function(n){ return n == null ? '' : (n === 0 ? '' : ' · ' + n + ' left'); };
+      setText(c.pjL, 'Proj ' + f1(m.myProj) + tail(m.myLeft)); setText(c.pjR, 'Proj ' + f1(m.oppProj) + tail(m.oppLeft));
+      if (m.median != null){
+        c.md.style.display = 'flex'; setText(c.mdv, m.median + '%');
+        c.md.className = 'md' + (m.median >= 65 ? ' hi' : (m.median <= 35 ? ' lo' : ''));
+        c.md.title = 'Chance to finish in the top ' + m.medianTop + ' this week';
+      } else c.md.style.display = 'none';
+      setScore(c.vL, f2(m.myScore)); setScore(c.vR, f2(m.oppScore));
+      c.fill.style.width = m.myWin + '%';
+      var tr = m.trend;
+      if (tr != null && Math.abs(tr) >= 2){ c.tr.className = 'tr ' + (tr > 0 ? 'up' : 'dn'); setText(c.tr, (tr > 0 ? '▲' : '▼') + Math.abs(tr)); }
+      else { c.tr.className = 'tr'; setText(c.tr, ''); }
+      c.root.classList.toggle('close', !!m.close);
+      c.fill.className = 'fill' + (m.myWin >= 65 ? ' g' : (m.myWin <= 35 ? ' r' : ''));
+      c.track.className = 'track' + (m.myWin <= 35 ? ' r' : '');
+      setText(c.wA, m.myWin + '%'); setText(c.wB, m.oppWin + '%');
+    });
+    matchups = s.matchups;
+    if (peekOn) renderPeek(matchups);
+    started = true;
+  }
+
+  // team name with its season record as a small pill right after the last word
+  function setName(el, name, rec, before){
+    var key = name + '|' + (rec || '');
+    if (el.__k === key) return;
+    el.__k = key; el.textContent = name;
+    if (rec){
+      var s = document.createElement('span'); s.className = 'rec' + (before ? ' pre' : ''); s.textContent = '(' + rec + ')';
+      if (before) el.insertBefore(s, el.firstChild); else el.appendChild(s);   // right-hand teams: record on the left of the name
+    }
+  }
+
+  function light(i, side, ms, neg){
+    var c = cells[i]; if (!c) return;
+    c.root.classList.remove('lit-mine', 'lit-opp', 'neg');
+    c.root.classList.add(side === 'mine' ? 'lit-mine' : 'lit-opp');
+    if (neg) c.root.classList.add('neg');
+    clearTimeout(c.timer);
+    c.timer = setTimeout(function(){ c.root.classList.remove('lit-mine', 'lit-opp', 'neg'); }, ms);
+  }
+
+  // is this alert good for you? (green) or bad for you? (red)
+  function goodFor(ev){
+    var kind = ev.kind || 'play';
+    if (kind === 'rz') return ev.side === 'mine';           // your player near the goal line = good
+    if (kind === 'out' || kind === 'questionable') return ev.side !== 'mine';   // an opponent's player hurt = good
+    return (ev.side === 'mine') === (ev.delta >= 0);
+  }
+
+  var BOLT = '<span class="bp"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"></path></svg>';
+
+  // big play: a lightning strike across the top of the matchup, then BIG PLAY shatters to reveal the play
+  var BIGBOLT = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"></path></svg>';
+  function boltPath(){
+    var d = 'M-10 ' + (10 + Math.random() * 30), x = -10;
+    while (x < 1010){ x += 36 + Math.random() * 46; d += ' L' + Math.min(x, 1010).toFixed(0) + ' ' + (3 + Math.random() * 46).toFixed(0); }
+    return d;
+  }
+  function bigIntro(t, good){
+    var fx = document.createElement('div'); fx.className = 'fx ' + (good ? 'g' : 'r');
+    var pa = boltPath(), pb = boltPath();
+    var html = '<div class="bgl"></div>' +
+      '<svg class="lt" viewBox="0 0 1000 52" preserveAspectRatio="none">' +
+        '<path class="a" pathLength="1" d="' + pa + '"></path><path class="a2" pathLength="1" d="' + boltPath() + '"></path>' +
+        '<path class="b" pathLength="1" d="' + pb + '"></path><path class="b2" pathLength="1" d="' + boltPath() + '"></path></svg>' +
+      '<div class="fl" style="animation-delay:.9s"></div><div class="fl" style="animation-delay:1.35s"></div>';
+    var xs = [], ys = [0, 50, 100], i, j, cols = 14, X0 = 14, X1 = 86;
+    for (i = 0; i <= cols; i++) xs.push(i === 0 ? X0 : i === cols ? X1 : X0 + i * (X1 - X0) / cols + (Math.random() - .5) * 3);
+    ys[1] = 50 + (Math.random() - .5) * 24;
+    var label = '<div class="bt">' + BIGBOLT + 'BIG PLAY' + BIGBOLT + '</div>';
+    for (j = 0; j < 2; j++) for (i = 0; i < cols; i++){
+      var p = [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]];
+      var tris = (i + j) % 2 ? [[p[0], p[1], p[2]], [p[0], p[2], p[3]]] : [[p[0], p[1], p[3]], [p[1], p[2], p[3]]];
+      tris.forEach(function(tr){
+        var cx = (tr[0][0] + tr[1][0] + tr[2][0]) / 3, cy = (tr[0][1] + tr[1][1] + tr[2][1]) / 3;
+        var dx = (cx - 50) * (2.2 + Math.random() * 2.2) + (Math.random() - .5) * 36, dy = (cy - 40) * 0.9 + (Math.random() - .35) * 40, rot = (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 190);
+        html += '<div class="shard" style="clip-path:polygon(' + tr.map(function(q){ return q[0].toFixed(1) + '% ' + q[1].toFixed(1) + '%'; }).join(',') +
+                ');--dx:' + dx.toFixed(0) + 'px;--dy:' + dy.toFixed(0) + 'px;--rot:' + rot.toFixed(0) + 'deg;animation-delay:.9s,' + (2.3 + Math.random() * .3).toFixed(2) + 's">' + label + '</div>';
+      });
+    }
+    html += '<div class="fl" style="animation-delay:2.3s;opacity:0"></div>';
+    fx.innerHTML = html;
+    t.appendChild(fx);
+    setTimeout(function(){ if (fx.parentNode) fx.remove(); }, 4700);
+  }
+
+  // "Patrick Mahomes" -> "Mahomes", "Odell Beckham Jr." -> "Beckham"
+  function last(n){
+    var w = String(n).trim().split(/\s+/);
+    while (w.length > 1 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w[w.length - 1])) w.pop();
+    return w[w.length - 1] || '';
+  }
+
+  function showTab(ev, dur){
+    var c = cells[ev.i]; if (!c) return;
+    var kind = ev.kind || 'play';
+    var t = document.createElement('div');
+    t.className = kind === 'nogain' ? 'tab gray s-' + ev.side : 'tab ' + (goodFor(ev) ? 'mine' : 'opp');
+    t.style.animationDuration = dur + 'ms';
+    if (ev.big) t.classList.add('big');
+    var url = imgUrl(ev);
+    var detail;
+    if (kind === 'questionable') detail = String(ev.desc) + (typeof ev.total === 'number' ? ' · ' + f1(ev.total) + ' PTS' : '');
+    else if (kind === 'rz') detail = 'red zone' + (ev.desc ? ' · ' + ev.desc : '');
+    else if (kind === 'nogain') detail = String(ev.desc) + (typeof ev.total === 'number' ? ' · ' + f1(ev.total) + ' PTS' : '');
+    else detail = ev.desc + (ev.merged > 1 ? ' · ' + ev.merged + ' plays' : '') + (typeof ev.total === 'number' ? ' · ' + f1(ev.total) + ' PTS' : '');
+    var stack = !!ev.name2, url2 = stack ? imgUrl({pid: ev.pid2, team: ev.team}) : '';
+    var who = stack ? last(ev.name) + ' to ' + last(ev.name2) : ev.name, pos = stack ? ev.pos + ' to ' + ev.pos2 : ev.pos;
+    t.innerHTML =
+      '<div class="av">' + SIL + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</div>' +
+      (stack ? '<div class="av b">' + SIL + (url2 ? '<img src="' + esc(url2) + '" alt="">' : '') + '</div>' : '') +
+      '<div class="num"></div><div class="sep"></div>' +
+      '<div class="txt"><div class="pn">' + esc(String(who).toUpperCase()) + ' <span>· ' + esc(pos) + '</span>' + (ev.big ? BOLT + 'BIG PLAY</span>' : '') + '</div>' +
+      '<div class="pd">' + esc(detail) + '</div></div>';
+    Array.prototype.slice.call(t.querySelectorAll('img')).forEach(function(im){ im.onerror = function(){ im.remove(); }; });
+    c.col.innerHTML = ''; c.col.appendChild(t);
+    if (ev.big) bigIntro(t, goodFor(ev));
+    var numEl = $('.num', t);
+    if (kind === 'nogain'){ numEl.classList.add('word', 'long'); numEl.textContent = 'NO GAIN'; }
+    else if (kind === 'play') countUp(numEl, 0, ev.delta, ev.big ? 3500 : 450, 1500, true, function(){ numEl.classList.add('done'); });
+    else { numEl.classList.add('word'); numEl.textContent = kind === 'rz' ? 'RZ' : (ev.status === 'DOUBTFUL' ? 'D' : 'Q'); }
+    setTimeout(function(){ if (t.parentNode) t.remove(); }, dur + 100);
+  }
+
+  function pumpAlert(i){
+    if (alertBusy[i] || !alertQ[i] || !alertQ[i].length) return;
+    var ev = alertQ[i].shift(); alertBusy[i] = true;
+    // when alerts are piling up, show each one for a shorter time so the ticker catches up with the game
+    var waiting = alertQ[i].length;
+    var dur = waiting >= 3 ? 2800 : (waiting >= 1 ? 4200 : 6500);
+    if (ev.big) dur = Math.max(dur, 11000);   // a big play gets its lightning intro, then stays up a little longer
+    var good = goodFor(ev), kind = ev.kind || 'play';
+    if (kind === 'nogain') dur = Math.min(dur, 4500);
+    showTab(ev, dur);
+    if (kind !== 'nogain') light(ev.i, ev.side, dur, ev.side === 'mine' ? !good : good);   // a no-gain play does not light the matchup
+    alertTimer[i] = setTimeout(function(){ alertBusy[i] = false; pumpAlert(i); }, dur + 100);
+  }
+
+  var SIL = '<svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="29" r="13" fill="#5b6b78"></circle><path d="M9 76 C9 55 22 46 38 46 C54 46 67 55 67 76 Z" fill="#5b6b78"></path></svg>';
+  function imgUrl(ev){
+    var pid = Number(ev.pid);
+    if (pid > 0) return 'https://a.espncdn.com/i/headshots/nfl/players/full/' + pid + '.png';
+    if (ev.team) return 'https://a.espncdn.com/i/teamlogos/nfl/500/' + String(ev.team).toLowerCase() + '.png';
+    return '';
+  }
+
+  var BALL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="6.4" transform="rotate(-35 12 12)" fill="currentColor"></ellipse><path d="M7.5 15.5 L16.5 8.5 M10 9.6 L11.4 11 M12 8 L13.4 9.4 M8.6 12 L10 13.4" stroke="#0b1217" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".55"></path></svg>';
+  var XMARK = '<svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><path d="M8 8 L32 32 M32 8 L8 32" stroke="#ff5a5f" stroke-width="6" stroke-linecap="round" fill="none"></path></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor"></path></svg>';
+  function showTd(ev, done){
+    var out = ev.kind === 'out' || ev.kind === 'questionable';   // injury look (gray panel, glowing red edges)
+    var stack = !!ev.name2 && !out;                              // quarterback + pass catcher: one combined touchdown
+    var url2 = stack ? imgUrl({pid: ev.pid2, team: ev.team}) : '';
+    var quest = ev.kind === 'questionable';
+    var mine = ev.side === 'mine';
+    var url = imgUrl(ev);
+    var el = document.createElement('div'); el.className = out ? 'td hurt ' + (goodFor(ev) ? 'mine' : 'opp') : 'td ' + ev.side;
+    var win = (ev.win_before != null && ev.win_after != null)
+      ? 'WIN % <b>' + ev.win_before + '%</b> → <b class="to">' + ev.win_after + '%</b>' : '';
+    el.innerHTML =
+      (out ? '<div class="stamp' + (quest ? ' small' : '') + '">' + (quest ? (ev.status === 'DOUBTFUL' ? 'DOUBTFUL' : 'QUESTIONABLE') : 'OUT') + '</div>' : '') +
+      '<div class="av">' + SIL + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</div>' +
+      (stack ? '<div class="av b">' + SIL + (url2 ? '<img src="' + esc(url2) + '" alt="">' : '') + '</div>' : '') +
+      '<div class="who"><div class="tag">' + (out ? CROSS + 'INJURY UPDATE' : BALL + 'TOUCHDOWN') + '</div>' +
+        '<div class="pn">' + esc(String(stack ? ev.name + ' to ' + ev.name2 : ev.name).toUpperCase()) + '</div>' +
+        '<div class="pd">' + (quest ? esc(ev.pos) + ' · ' + (ev.inGame ? 'may not return' : 'status just changed')
+         : out ? esc(ev.pos) + ' · ' + (ev.inGame ? 'out for the rest of the game' : 'will not play') : esc(stack ? ev.pos + ' to ' + ev.pos2 : ev.pos) + ' · ' + esc(ev.desc)) + '</div></div>' +
+      '<div class="pts"><div class="tot"><div class="cap">' + (quest ? 'PTS AT RISK' : out ? 'PTS LOST' : stack ? 'COMBINED TOTAL' : 'PLAYER TOTAL') + '</div><div class="chip"></div></div>' +
+        '<div class="plus">' + (out ? 'OUT' : esc(fdFinal(ev.delta))) + '</div></div>' +
+      '<div class="sb"><div class="row">' +
+        '<div class="t l' + (mine ? ' hl' : '') + '"><span>' + esc(ev.my) + '</span></div>' +
+        '<div class="s sm' + (mine ? ' hl' : '') + '">' + f2(ev.myScore) + '</div>' +
+        '<div class="s so' + (mine ? '' : ' hl') + '">' + f2(ev.oppScore) + '</div>' +
+        '<div class="t r' + (mine ? '' : ' hl') + '"><span>' + esc(ev.opp) + '</span></div>' +
+      '</div><div class="wl">' + win + '</div></div>' +
+      (out ? '' : '<div class="flash"></div><div class="sweep"></div>');
+    Array.prototype.slice.call(el.querySelectorAll('img')).forEach(function(im){ im.onerror = function(){ im.remove(); }; });
+    bar.appendChild(el);
+    if (out){   // only cover the box of this matchup, not the whole ticker
+      var cb = cells[ev.i];
+      if (cb){
+        el.classList.add('box'); el.style.left = cb.root.offsetLeft + 'px'; el.style.width = cb.root.offsetWidth + 'px';
+      }
+      chime(ev.kind);
+    }
+    // the player's total counts from what he had before the play to the new total, then the play's own points pop in beside it
+    var chip = $('.chip', el), plus = $('.plus', el);
+    var showPlus = function(){ chip.classList.add('done'); plus.classList.add('on'); };
+    if (quest){
+      countUp(chip, 0, ev.risk || 0, 1100, 1500, false, showPlus);   // projected points he might not score
+    } else if (out){
+      countUp(chip, 0, -(ev.lost || 0), 1100, 1500, true, showPlus);   // projected points he will no longer score, counting down
+    } else {
+      if (typeof ev.total === 'number') countUp(chip, Math.max(0, ev.total - ev.delta), ev.total, 1100, 1500, false, showPlus);
+      else countUp(chip, 0, ev.delta, 1100, 1500, true, showPlus);
+      // the scoring team's score ticks up at the same time
+      var sc = mine ? ev.myScore : ev.oppScore;
+      countUp($(mine ? '.sm' : '.so', el), Math.max(0, sc - ev.delta), sc, 1500, 1500, false, null, 2);
+    }
+    setTimeout(function(){ el.remove(); done(); }, out ? 8700 : 7200);
+  }
+
+  function pumpTd(){
+    if (tdBusy || !tdQ.length) return;
+    var ev = tdQ.shift(); tdBusy = true;
+    showTd(ev, function(){
+      // injury alerts light the matchup afterwards; a touchdown does not (the banner is enough)
+      if (ev.kind === 'out' || ev.kind === 'questionable') light(ev.i, ev.side, 5000, ev.side === 'mine' ? !goodFor(ev) : goodFor(ev));
+      tdBusy = false; pumpTd();
+    });
+  }
+
+  function enqueue(ev){
+    peekPulse(ev);
+    if (ev.kind === 'out'){ tdQ.unshift(ev); if (tdQ.length > 4) tdQ.pop(); pumpTd(); }   // ruled out: across the whole screen, next in line
+    else if (ev.kind === 'questionable'){ tdQ.push(ev); if (tdQ.length > 4) tdQ.shift(); pumpTd(); }   // questionable: same look, in order
+    else if (ev.td){ tdQ.push(ev); if (tdQ.length > 4) tdQ.shift(); pumpTd(); }
+    else {
+      if (peekOn) return;   // lineup view is open: the +points show on the player boxes instead
+      var q = alertQ[ev.i]; if (!q) return;
+      var merged = false;
+      if (ev.kind === 'nogain' && q.length >= 2) return;   // a no-gain play is never worth a queue
+      if ((ev.kind || 'play') === 'play'){
+        for (var k = q.length - 1; k >= 0; k--){
+          var o = q[k];
+          if ((o.kind || 'play') === 'play' && o.name === ev.name && o.name2 === ev.name2 && o.side === ev.side){
+            o.delta = Math.round((o.delta + ev.delta) * 100) / 100; o.total = ev.total; o.desc = ev.desc;
+            o.merged = (o.merged || 1) + 1; if (ev.big) o.big = Math.max(o.big || 0, ev.big); merged = true; break;
+          }
+        }
+      }
+      if (!merged){ q.push(ev); if (q.length > 6) q.shift(); }
+      pumpAlert(ev.i);
+    }
+  }
+
+  function poll(){
+    fetch('/state?since=' + lastId, {cache: 'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        applyState(s);
+        (s.events || []).forEach(enqueue);
+        if (typeof s.cursor === 'number') lastId = Math.max(lastId, s.cursor);
+      })
+      .catch(function(){ dot.className = 'dot err'; });
+  }
+  setInterval(poll, 1500); poll();
+
+  // keys (normal window only): "-" / "=" change the stream delay, "[" / "]" shrink or grow the ticker
+  document.addEventListener('keydown', function(e){
+    var d = 0, sc = 0;
+    if (e.key === 'p' || e.key === 'P') window.setPeek(!peekOn);
+    if (e.key === '=' || e.key === '+') d = 5;
+    if (e.key === '-' || e.key === '_') d = -5;
+    if (e.key === ']') sc = 0.05;
+    if (e.key === '[') sc = -0.05;
+    if (d) fetch('/delay?delta=' + d).then(function(){ poll(); });
+    if (sc) fetch('/scale?delta=' + sc).then(function(){ poll(); });
+  });
+})();
+</script>
+</body>
+</html>

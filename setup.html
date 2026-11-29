@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fantasy Ticker setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1217;--card:#171c24;--card2:#1d232d;--line:#2a3140;--text:#eef2f6;--muted:#93a0ae;--mine:#1fbf6b;--mine-text:#4be08e;--opp:#ff5a5f;--warn:#ffc83d}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;font:500 15px/1.4 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text);background:var(--bg)}
+.app{display:flex;height:100%}
+.rail{width:232px;flex:none;background:#0c0f14;border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:6px}
+.logo{font:800 26px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;margin-bottom:22px}
+.logo span{color:var(--mine-text)}
+.st{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;color:#6f7b89;font-weight:600}
+.st b{width:24px;height:24px;border-radius:50%;border:1.5px solid #3a4454;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.st.cur{background:#171d26;color:#fff}.st.cur b{border-color:var(--mine);color:var(--mine-text)}
+.st.fin{color:#a9b5c2}.st.fin b{background:var(--mine);border-color:var(--mine);color:#04210f}
+.st.skip{display:none}
+.rail .foot{margin-top:auto;color:#5f6b78;font-size:12px}
+.main{flex:1;position:relative;padding:34px 44px;overflow:auto;min-width:0}
+.sc{display:none;flex-direction:column;min-height:100%;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
+.sc.on{display:flex}.sc.show{opacity:1;transform:none}
+h1{font:800 36px/1.05 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.02em;margin-bottom:8px}
+.sub{color:var(--muted);font-size:16px;margin-bottom:22px;max-width:660px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:10px;font:700 15px Inter,sans-serif;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;user-select:none}
+.btn:hover{filter:brightness(1.15)}
+.btn.p{background:var(--mine);border-color:var(--mine);color:#04210f}
+.btn.dis{opacity:.4;pointer-events:none}
+.btn.sm{height:36px;padding:0 16px;font-size:14px}
+.actions{margin-top:auto;padding:16px 0 4px;display:flex;gap:12px;align-items:center;position:sticky;bottom:-34px;background:linear-gradient(transparent,var(--bg) 22%);z-index:5}
+.sp{flex:1}
+.feat{display:grid;gap:14px;margin:6px 0 24px}
+.feat div{display:flex;gap:14px;align-items:center;font-size:16px;color:#cfd8e2}
+.feat em{width:34px;height:34px;border-radius:9px;background:#1fbf6b22;color:var(--mine-text);display:grid;place-items:center;font-style:normal;font-weight:800}
+.cards{display:flex;gap:16px;margin:6px 0 18px;flex-wrap:wrap}
+.cc{width:130px;height:120px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:.2s;cursor:pointer}
+.cc big{font:800 50px/1 'Barlow Condensed','Arial Narrow',sans-serif}
+.cc small{color:var(--muted);font-size:13px}
+.cc.sel{border-color:var(--mine);background:#12261c;box-shadow:0 0 0 3px #1fbf6b33}
+.cc.sel big{color:var(--mine-text)}
+.plats{display:grid;gap:10px;margin-bottom:8px}
+.plat{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.plat .n{width:30px;height:30px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 14px Inter;color:#9fb0c2;flex:none}
+.plat .lab{width:70px;font-weight:700}
+.chips{display:flex;gap:8px}
+.chip{padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);color:#9aa6b3;font-weight:700;cursor:pointer;font-size:14px}
+.chip.sel{border-color:var(--mine);color:#fff;background:#12261c}
+label{display:block;font:700 12px Inter;letter-spacing:.1em;text-transform:uppercase;color:#8d99a7;margin-bottom:7px}
+input.inp{width:100%;height:46px;border-radius:10px;background:#0c0f14;border:1.5px solid var(--line);padding:0 14px;font:500 16px 'Cascadia Mono',Consolas,Menlo,'DejaVu Sans Mono',monospace;color:#fff;outline:none}
+input.inp:focus{border-color:var(--mine)}
+input.inp::placeholder{color:#4a5565}
+.help{margin-top:14px;padding:13px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:#b9c4cf;font-size:14px}
+.help b{color:#fff}
+.url{margin-top:8px;font:500 13px Menlo,Consolas,'DejaVu Sans Mono',monospace;color:#8d99a7;background:#0c0f14;border-radius:8px;padding:9px 12px;word-break:break-all}
+.url mark{background:#ffc83d33;color:#ffd666;border-radius:4px;padding:1px 3px}
+.row{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
+.row .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter;color:#9fb0c2;margin-top:14px}
+.row .badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#222b37;color:#9fb0c2;font:700 11px Inter;letter-spacing:.08em;vertical-align:1px}
+.row .fields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.row .fields.one{grid-template-columns:1fr auto}
+.res{margin-top:10px;font-size:14px;color:var(--muted);display:flex;align-items:flex-start;gap:10px;min-height:22px}
+.res.ok{color:#d9ffe9}.res.err{color:#ff9a9d}
+.res .tick{width:24px;height:24px;border-radius:50%;background:var(--mine);color:#04210f;display:grid;place-items:center;font-weight:800;flex:none}
+.res .spin{width:20px;height:20px;border-radius:50%;border:3px solid #2e3a49;border-top-color:var(--mine);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.res small{display:block;color:#7f8c9a;font-size:12.5px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pick .chip{font-size:13px;padding:6px 14px}
+.steps{display:grid;gap:10px;margin-bottom:16px}
+.steps div{display:flex;gap:12px;align-items:flex-start;color:#c4cfda;font-size:15px}
+.steps b.nn{width:24px;height:24px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:700 12px Inter;flex:none;margin-top:1px;color:#fff}
+.cookies{border:1px solid var(--line);border-radius:10px;overflow:hidden;font:500 12.5px Menlo,Consolas,'DejaVu Sans Mono',monospace;background:#0c0f14;margin-bottom:16px}
+.cookies div{display:grid;grid-template-columns:130px 1fr 110px;padding:7px 12px;color:#7f8c9a;border-top:1px solid #1b222c}
+.cookies div:first-child{border-top:0;background:#141a22;color:#9fb0c2;font-weight:700}
+.cookies .hl{background:#ffc83d22;color:#ffd666}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px}
+.mons{display:flex;gap:14px;flex-wrap:wrap}
+.mon{width:140px;height:84px;border-radius:10px;border:1.5px solid var(--line);background:#0c0f14;position:relative;display:grid;place-items:center;color:#7f8c9a;font-weight:700;cursor:pointer;font-size:13px;text-align:center;padding:0 6px}
+.mon i{position:absolute;left:12px;right:12px;height:9px;border-radius:3px;background:#2a3442}
+.mon.bot i{bottom:9px}.mon.top i{top:9px}
+.mon.sel{border-color:var(--mine);color:#fff;background:#12261c}.mon.sel i{background:var(--mine)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg div{flex:1;text-align:center;padding:12px 0;font-weight:700;color:#8d99a7;cursor:pointer}
+.seg div.sel{background:var(--mine);color:#04210f}
+input[type=range]{width:100%;accent-color:var(--mine);margin:12px 0 4px}
+.sv{display:flex;justify-content:space-between;color:#9aa6b3;font-size:13px}
+.sv b{color:#fff}
+.keys{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+.keys span{background:#171d26;border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;color:#c4cfda}
+.keys kbd{font:700 12px Inter;background:#2a3442;border-radius:5px;padding:2px 6px;margin-right:6px;color:#fff}
+.done{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1}
+.bigtick{width:92px;height:92px;border-radius:50%;background:var(--mine);color:#04210f;display:grid;place-items:center;font:800 54px/1 Inter;margin-bottom:22px;box-shadow:0 0 0 12px #1fbf6b22;transform:scale(.4);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+.sc.show .bigtick{transform:none}
+.fnd{padding:9px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;display:flex;align-items:center;gap:16px}
+.fnd .ic{width:36px;height:36px;border-radius:10px;background:#1fbf6b22;color:var(--mine-text);display:grid;place-items:center;font-weight:800;font-size:18px}
+.fnd small{color:var(--muted);display:block;font-size:13px}
+.fnd .ok{margin-left:auto;color:var(--mine-text);font-weight:700;font-size:14px}
+.stab{display:flex;gap:6px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.stab div{padding:10px 16px;color:#7f8c9a;font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
+.stab div.cur{color:#fff;border-color:var(--mine)}
+.trow{display:grid;grid-template-columns:34px 1fr 150px 92px;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:10px}
+.trow .n{width:34px;height:34px;border-radius:50%;background:#222b37;display:grid;place-items:center;font:800 15px Inter;color:#9fb0c2}
+.trow b{font:700 16px Inter}.trow small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+.trow .id{font:500 13px Menlo,Consolas,'DejaVu Sans Mono',monospace;color:#9fb0c2}
+.trow .rm{justify-self:end;color:#ff7b80;font-weight:700;font-size:13px;cursor:pointer}
+.addbox{padding:14px;border-radius:12px;border:1.5px dashed #3a4a5e;color:#9fc5ae;font-weight:700;text-align:center;margin-bottom:10px;cursor:pointer}
+.msg{margin-top:12px;font-size:14px;color:#ff9a9d;min-height:20px}
+.msg.ok{color:var(--mine-text)}
+.hide{display:none!important}
+</style></head>
+<body>
+<div class="app">
+  <div class="rail" id="rail">
+    <div class="logo">FANTASY <span>TICKER</span></div>
+    <div id="steps"></div>
+    <div class="foot">Your ESPN codes stay on this computer.</div>
+  </div>
+  <div class="main" id="main"></div>
+</div>
+<script>
+(function(){
+var T = window.tickerApp || null;
+var MAC = /Mac/i.test(navigator.platform);
+var MOD = MAC ? 'Ctrl+Option' : 'Ctrl+Alt';
+var S = {mode: 'wizard', step: 'welcome', teams: [], swid: '', s2: '', hasCodes: false, delay: 30, opacity: 80,
+         display: 0, pos: 'bottom', old: null, cfg: null, displays: [], tab: 'teams', max: 4, busy: false};
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function api(path, body){
+  return fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Ticker': '1'}, body: JSON.stringify(body)} : {})
+    .then(function(r){ return r.json(); }).catch(function(e){ return {ok: false, error: 'Could not reach the ticker program (' + e + ').'}; });
+}
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+/* ---------- the list on the left ---------- */
+var WIZ = [['welcome', 'Welcome'], ['count', 'Your teams'], ['codes', 'ESPN login'], ['leagues', 'Connect leagues'], ['look', 'Look & feel'], ['done', 'Done']];
+function needCodes(){ return S.teams.some(function(t){ return t.platform === 'espn'; }) && !S.hasCodes; }
+function drawRail(){
+  var k = WIZ.map(function(w){ return w[0]; }).indexOf(S.step);
+  var html = WIZ.map(function(w, i){
+    var cls = 'st';
+    if (w[0] === 'codes' && S.mode === 'wizard' && S.teams.length && !S.teams.some(function(t){ return t.platform === 'espn'; })) cls += ' skip';
+    if (i === k) cls += ' cur'; else if (i < k && k >= 0) cls += ' fin';
+    return '<div class="' + cls + '"><b>' + (i + 1) + '</b>' + w[1] + '</div>';
+  }).join('');
+  $('#steps').innerHTML = html;
+}
+
+/* ---------- screens ---------- */
+function show(id, html){
+  var m = $('#main');
+  m.innerHTML = '<section class="sc on" id="s-' + id + '">' + html + '</section>';
+  var el = $('#s-' + id); void el.offsetWidth; el.classList.add('show');
+  m.scrollTop = 0;
+  S.step = id; if (S.mode === 'wizard') drawRail();
+}
+function go(id){ S.step = id; ({welcome: welcome, found: found, count: count, codes: codes, leagues: leagues, look: look, done: done})[id](); }
+
+function welcome(){
+  show('welcome',
+    '<h1>Live fantasy scores,<br>right on top of the game.</h1>' +
+    '<div class="sub">Let\'s connect your fantasy teams (ESPN or Sleeper). It takes about two minutes and you only do it once.</div>' +
+    '<div class="feat"><div><em>+</em>Alerts the moment your players (or your opponent\'s) score</div>' +
+    '<div><em>&#9654;</em>Touchdown takeovers, injury alerts and live win %</div>' +
+    '<div><em>&#9776;</em>Lineup view with live stats, one hotkey away</div></div>' +
+    '<div class="actions"><span class="sp"></span><span class="btn p" id="go">Get started &rarr;</span></div>');
+  $('#go').onclick = function(){ go('count'); };
+}
+
+function found(){
+  var o = S.old, rows = '';
+  o.leagues.forEach(function(l, i){
+    rows += '<div class="fnd"><div class="ic">' + (i + 1) + '</div><div><b>' + esc(l.name || 'League') + '</b><small>ESPN League ' + esc(l.league_id) + (l.median_top ? ' &middot; weekly median' : '') + '</small></div><span class="ok">&#10003; Found</span></div>';
+  });
+  rows += '<div class="fnd"><div class="ic">&#128273;</div><div><b>ESPN login codes</b><small>SWID and espn_s2 &middot; ' + (o.has_codes ? 'saved' : 'missing') + '</small></div><span class="ok">' + (o.has_codes ? '&#10003; Found' : '') + '</span></div>';
+  rows += '<div class="fnd"><div class="ic">&#9881;</div><div><b>Your settings</b><small>' + o.delay_seconds + 's delay &middot; ' + Math.round(o.opacity * 100) + '% see-through</small></div><span class="ok">&#10003; Found</span></div>';
+  show('found', '<h1>Welcome back &mdash; we found your settings</h1><div class="sub" style="margin-bottom:16px">An earlier version was installed in <b style="color:#fff">' + esc(o.dir) + '</b>. Bring everything over?</div>' + rows +
+    '<div class="actions"><span class="btn" id="fresh">Start fresh instead</span><span class="sp"></span><span class="btn p" id="use">Use these settings &rarr;</span></div>');
+  $('#fresh').onclick = function(){ S.old = null; go('count'); };
+  $('#use').onclick = function(){
+    $('#use').classList.add('dis');
+    api('/api/import_old', {}).then(function(r){
+      if (!r.ok) { $('#use').classList.remove('dis'); return; }
+      return api('/api/config').then(function(c){ S.cfg = c; S.teams = c.leagues.map(function(l){ return {platform: l.platform, league_id: l.league_id, name: l.name, username: l.username || '', median_top: l.median_top, ok: true}; }); finishWizard(); });
+    });
+  };
+}
+
+function count(){
+  var n = S.teams.length || 0;
+  var cards = [1, 2, 3, 4].filter(function(x){ return x <= S.max; }).map(function(x){
+    return '<div class="cc' + (x === n ? ' sel' : '') + '" data-n="' + x + '"><big>' + x + '</big><small>' + (x === 1 ? 'team' : 'teams') + '</small></div>';
+  }).join('');
+  show('count',
+    '<h1>How many fantasy teams do you want to track?</h1>' +
+    '<div class="sub">One ticker shows every matchup side by side (up to ' + S.max + '). Mix ESPN and Sleeper if you like. You can add or remove teams later.</div>' +
+    '<div class="cards">' + cards + '</div><div class="plats" id="plats"></div>' +
+    '<div class="actions"><span class="btn" id="back">&larr; Back</span><span class="sp"></span><span class="btn p' + (n ? '' : ' dis') + '" id="next">Continue &rarr;</span></div>');
+  drawPlats();
+  $$('.cc').forEach(function(c){ c.onclick = function(){ setCount(+c.dataset.n); }; });
+  $('#back').onclick = function(){ go('welcome'); };
+  $('#next').onclick = function(){ go(needCodes() ? 'codes' : 'leagues'); };
+}
+function setCount(n){
+  while (S.teams.length < n) S.teams.push({platform: 'espn', league_id: '', username: '', name: '', ok: false});
+  S.teams.length = n;
+  $$('.cc').forEach(function(c){ c.classList.toggle('sel', +c.dataset.n === n); });
+  $('#next').classList.remove('dis');
+  drawPlats(); drawRail();
+}
+function drawPlats(){
+  var box = $('#plats'); if (!box) return;
+  box.innerHTML = S.teams.map(function(t, i){
+    return '<div class="plat"><div class="n">' + (i + 1) + '</div><div class="lab">Team ' + (i + 1) + '</div><div class="chips">' +
+      '<div class="chip' + (t.platform === 'espn' ? ' sel' : '') + '" data-i="' + i + '" data-p="espn">ESPN</div>' +
+      '<div class="chip' + (t.platform === 'sleeper' ? ' sel' : '') + '" data-i="' + i + '" data-p="sleeper">Sleeper</div></div></div>';
+  }).join('');
+  $$('.chip', box).forEach(function(c){ c.onclick = function(){ S.teams[+c.dataset.i].platform = c.dataset.p; S.teams[+c.dataset.i].ok = false; drawPlats(); drawRail(); }; });
+}
+
+function codes(){
+  show('codes',
+    '<h1>Sign in to ESPN with two codes</h1>' +
+    '<div class="sub">Needed for private ESPN leagues. These are not your password, just two codes ESPN already gave your browser.</div>' +
+    (T && T.signInEspn ? '<div style="margin-bottom:18px"><span class="btn p" id="auto">Sign in with ESPN (automatic)</span><span style="margin-left:14px;color:var(--muted)">Opens ESPN\'s own login. Nothing is typed here.</span><div class="msg" id="automsg"></div></div><div class="sub" style="margin-bottom:12px">Or copy them by hand:</div>' : '') +
+    '<div class="two"><div><div class="steps">' +
+    '<div><b class="nn">1</b><span>Open <b style="color:#fff">espn.com</b> in Chrome and sign in</span></div>' +
+    '<div><b class="nn">2</b><span>Press <b style="background:#2a3442;padding:1px 7px;border-radius:5px;color:#fff">F12</b>, open <i style="color:#fff">Application &rarr; Cookies &rarr; espn.com</i></span></div>' +
+    '<div><b class="nn">3</b><span>Copy the values of <i style="color:#ffd666">SWID</i> and <i style="color:#ffd666">espn_s2</i> and paste them here</span></div></div>' +
+    '<div class="cookies"><div><span>Name</span><span>Value</span><span>Domain</span></div><div><span>ESPN-ONESITE&hellip;</span><span>5f2b&hellip;</span><span>.espn.com</span></div>' +
+    '<div class="hl"><span>SWID</span><span>{A1B2C3D4-&hellip;}</span><span>.espn.com</span></div><div class="hl"><span>espn_s2</span><span>AEBx9t3K&hellip;</span><span>.espn.com</span></div><div><span>country</span><span>us</span><span>.espn.com</span></div></div></div>' +
+    '<div><label>SWID</label><input class="inp" id="swid" placeholder="{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}" spellcheck="false" value="' + esc(S.swid) + '">' +
+    '<div style="height:16px"></div><label>espn_s2</label><input class="inp" id="s2" placeholder="long code starting with AE…" spellcheck="false" value="' + esc(S.s2) + '">' +
+    '<div class="msg" id="cmsg"></div></div></div>' +
+    '<div class="actions"><span class="btn" id="back">&larr; Back</span><span class="sp"></span><span class="btn p" id="next">Continue &rarr;</span></div>');
+  $('#back').onclick = function(){ go('count'); };
+  $('#next').onclick = function(){
+    S.swid = $('#swid').value.trim(); S.s2 = $('#s2').value.trim();
+    var swOk = /^\{?[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}?$/.test(S.swid);
+    if (!swOk) { $('#cmsg').className = 'msg'; $('#cmsg').textContent = 'The SWID should look like {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}.'; return; }
+    if (S.s2.length < 40) { $('#cmsg').className = 'msg'; $('#cmsg').textContent = 'The espn_s2 code is much longer than that, copy the whole value.'; return; }
+    S.hasCodes = false; S.codesNew = true;
+    go('leagues');
+  };
+  if ($('#auto')) $('#auto').onclick = function(){
+    $('#automsg').className = 'msg ok'; $('#automsg').textContent = 'Waiting for you to sign in…';
+    T.signInEspn().then(function(r){
+      if (r && r.swid && r.espn_s2) { $('#swid').value = r.swid; $('#s2').value = r.espn_s2; $('#automsg').textContent = 'Got both codes.'; }
+      else { $('#automsg').className = 'msg'; $('#automsg').textContent = (r && r.error) || 'Could not get the codes, try the manual way below.'; }
+    });
+  };
+}
+
+function teamRow(i, t){
+  var sl = t.platform === 'sleeper';
+  return '<div class="row" id="row' + i + '"><div class="n">' + (i + 1) + '</div><div>' +
+    '<div class="fields' + (sl ? '' : ' one') + '"><div><label>League ID <span class="badge">' + (sl ? 'SLEEPER' : 'ESPN') + '</span></label>' +
+    '<input class="inp" id="lid' + i + '" placeholder="e.g. ' + (sl ? '1124813050912718848' : '482910377') + '" inputmode="numeric" spellcheck="false" value="' + esc(t.league_id) + '"></div>' +
+    (sl ? '<div><label>Your Sleeper username</label><input class="inp" id="usr' + i + '" placeholder="username" spellcheck="false" value="' + esc(t.username || '') + '"></div>' : '') +
+    '<span class="btn" id="chk' + i + '">Check</span></div>' +
+    '<div class="res" id="res' + i + '">' + (t.ok ? okHtml(t) : (sl ? 'Enter a League ID and your username, or just your username to see your leagues.' : 'Enter the League ID, then press Check.')) + '</div></div></div>';
+}
+function okHtml(t){
+  return '<span class="tick">&#10003;</span><div>Found: <b style="color:#fff">' + esc(t.name) + '</b>' + (t.record ? ' (' + esc(t.record) + ')' : '') +
+    '<small>' + esc(t.league_name || '') + (t.matched === false ? ' &middot; picked by you' : ' &middot; matched to you automatically') + '</small></div>';
+}
+function leagues(){
+  var rows = S.teams.map(function(t, i){ return teamRow(i, t); }).join('');
+  show('leagues', '<h1>Add each team\'s League ID</h1><div class="sub">We look each league up and find your team automatically.</div>' + rows +
+    '<div class="help"><b>Where\'s my League ID?</b> ESPN: open your league, it\'s the number in the web address.' +
+    '<div class="url">fantasy.espn.com/football/league?leagueId=<mark>482910377</mark></div>' +
+    '<div style="margin-top:8px"><b>Sleeper:</b> type just your username and press Check to pick from your leagues, or paste the League ID from <span style="color:#fff">sleeper.com/leagues/&hellip;</span></div></div>' +
+    '<div class="actions"><span class="btn" id="back">&larr; Back</span><span class="sp"></span><span class="btn p dis" id="next">Continue &rarr;</span></div>');
+  S.teams.forEach(function(t, i){ bindRow(i); });
+  $('#back').onclick = function(){ go(S.teams.some(function(t){ return t.platform === 'espn'; }) && S.codesNew ? 'codes' : 'count'); };
+  $('#next').onclick = function(){ go('look'); };
+  checkAll();
+}
+function checkAll(){ var ok = S.teams.length && S.teams.every(function(t){ return t.ok; }); var n = $('#next'); if (n) n.classList.toggle('dis', !ok); }
+function setRes(i, cls, html){ var r = $('#res' + i); if (r) { r.className = 'res ' + cls; r.innerHTML = html; } }
+function bindRow(i){
+  var t = S.teams[i];
+  $('#chk' + i).onclick = function(){ checkTeam(i); };
+  $('#lid' + i).addEventListener('keydown', function(e){ if (e.key === 'Enter') checkTeam(i); });
+  var u = $('#usr' + i); if (u) u.addEventListener('keydown', function(e){ if (e.key === 'Enter') checkTeam(i); });
+  $('#lid' + i).addEventListener('input', function(){ t.ok = false; checkAll(); });
+}
+function checkTeam(i){
+  var t = S.teams[i];
+  t.league_id = $('#lid' + i).value.trim();
+  var u = $('#usr' + i); t.username = u ? u.value.trim() : '';
+  t.ok = false; checkAll();
+  setRes(i, '', '<span class="spin"></span>Looking it up…');
+  var body = {platform: t.platform, league_id: t.league_id, username: t.username};
+  if (t.platform === 'espn') { body.swid = S.swid; body.espn_s2 = S.s2; }
+  api('/api/lookup', body).then(function(r){
+    if (!r.ok) { setRes(i, 'err', esc(r.error || 'Not found.')); return; }
+    if (r.leagues) {   // Sleeper: just a username, show that person's leagues
+      if (!r.leagues.length) { setRes(i, 'err', 'No Sleeper football leagues found for that username this season.'); return; }
+      setRes(i, '', '<div>Pick your league:<div class="pick">' + r.leagues.map(function(l){ return '<span class="chip" data-id="' + esc(l.league_id) + '">' + esc(l.name) + '</span>'; }).join('') + '</div></div>');
+      $$('#res' + i + ' .chip').forEach(function(c){ c.onclick = function(){ $('#lid' + i).value = c.dataset.id; checkTeam(i); }; });
+      return;
+    }
+    t.league_name = r.league_name; t.record = '';
+    if (r.mine) { finishTeam(i, r.mine, r.teams, true); }
+    else {
+      setRes(i, '', '<div>Which team is yours in <b style="color:#fff">' + esc(r.league_name) + '</b>?<div class="pick">' + r.teams.map(function(x, k){ return '<span class="chip" data-k="' + k + '">' + esc(x.name) + '</span>'; }).join('') + '</div></div>');
+      $$('#res' + i + ' .chip').forEach(function(c){ c.onclick = function(){ finishTeam(i, r.teams[+c.dataset.k].name, r.teams, false); }; });
+    }
+  });
+}
+function finishTeam(i, name, teams, matched){
+  var t = S.teams[i]; t.name = name; t.ok = true; t.matched = matched;
+  var tm = (teams || []).filter(function(x){ return x.name === name; })[0]; t.record = tm ? tm.record : '';
+  setRes(i, 'ok', okHtml(t)); checkAll();
+}
+
+function monitorsHtml(){
+  var ds = S.displays.length ? S.displays : [{id: 0, label: 'Monitor 1'}, {id: 1, label: 'Monitor 2'}];
+  return ds.map(function(d, k){ return '<div class="mon ' + S.pos.slice(0, 3) + (S.display === k ? ' sel' : '') + '" data-d="' + k + '"><i></i>' + esc(d.label) + '</div>'; }).join('');
+}
+function lookHtml(){
+  return '<div class="opts"><div><label>Monitor</label><div class="mons" id="mons">' + monitorsHtml() + '</div></div>' +
+    '<div><label>Position</label><div class="seg" id="seg"><div data-p="top" class="' + (S.pos === 'top' ? 'sel' : '') + '">Top</div><div data-p="bottom" class="' + (S.pos === 'bottom' ? 'sel' : '') + '">Bottom</div></div></div>' +
+    '<div><label>Stream delay (match your stream)</label><input type="range" id="dl" min="0" max="90" step="5" value="' + S.delay + '"><div class="sv"><span>Live</span><b id="dlv">' + S.delay + ' seconds</b><span>90s</span></div></div>' +
+    '<div><label>See-through</label><input type="range" id="op" min="30" max="100" step="5" value="' + S.opacity + '"><div class="sv"><span>Clear</span><b id="opv">' + S.opacity + '%</b><span>Solid</span></div></div></div>' +
+    '<div class="keys"><span><kbd>' + MOD + '+P</kbd>Lineup view</span><span><kbd>' + MOD + '+S</kbd>Mute sounds</span><span><kbd>' + MOD + '+1/2</kbd>Pick monitor</span><span><kbd>' + MOD + '+,</kbd>Settings</span></div>';
+}
+function bindLook(){
+  $$('.mon').forEach(function(m){ m.onclick = function(){ S.display = +m.dataset.d; $('#mons').innerHTML = monitorsHtml(); bindLook(); }; });
+  $$('#seg div').forEach(function(d){ d.onclick = function(){ S.pos = d.dataset.p; $$('#seg div').forEach(function(x){ x.classList.toggle('sel', x === d); }); $('#mons').innerHTML = monitorsHtml(); bindLook(); }; });
+  $('#dl').oninput = function(){ S.delay = +this.value; $('#dlv').textContent = S.delay ? S.delay + ' seconds' : 'No delay'; };
+  $('#op').oninput = function(){ S.opacity = +this.value; $('#opv').textContent = S.opacity + '%'; };
+}
+function look(){
+  show('look', '<h1>Where should it go?</h1><div class="sub">All of this can be changed later while it\'s running.</div>' + lookHtml() +
+    '<div class="actions"><span class="btn" id="back">&larr; Back</span><span class="sp"></span><span class="btn p" id="next">Finish &rarr;</span></div>');
+  bindLook();
+  $('#back').onclick = function(){ go('leagues'); };
+  $('#next').onclick = function(){ finishWizard(); };
+}
+
+function payload(){
+  var p = {leagues: S.teams.map(function(t){ return {platform: t.platform, league_id: t.league_id, name: t.name, username: t.username, median_top: t.median_top}; }),
+           delay_seconds: S.delay, opacity: S.opacity / 100};
+  if (S.swid && S.s2) { p.swid = S.swid; p.espn_s2 = S.s2; }
+  return p;
+}
+function applyWindow(){ if (T && T.setWindow) { try { T.setWindow({display: S.display, pos: S.pos}); } catch (e) {} } }
+function finishWizard(){
+  var imported = S.step === 'found';
+  var p = imported ? null : payload();
+  var go2 = function(){ applyWindow(); done(); };
+  if (!p) { go2(); return; }
+  api('/api/config', p).then(function(r){
+    if (!r.ok) { alert(r.error || 'Could not save.'); return; }
+    go2();
+  });
+}
+function done(){
+  var n = S.teams.length;
+  show('done', '<div class="done"><div class="bigtick">&#10003;</div><h1>You\'re all set</h1><div class="sub" style="margin:0 auto 26px;text-align:center">' +
+    n + ' team' + (n === 1 ? '' : 's') + ' connected. The ticker starts now.</div><span class="btn p" id="start">Start the ticker</span></div>');
+  $('#start').onclick = function(){
+    if (T && T.finish) T.finish(); else { $('#start').textContent = 'Restart the ticker to see it'; }
+  };
+}
+
+/* ---------- Settings (when teams already exist) ---------- */
+function settings(){
+  $('#rail').classList.add('hide');
+  var tabs = [['teams', 'Teams'], ['espn', 'ESPN login'], ['look', 'Look & feel'], ['keys', 'Hotkeys']];
+  var h = '<div class="stab">' + tabs.map(function(t){ return '<div class="' + (S.tab === t[0] ? 'cur' : '') + '" data-t="' + t[0] + '">' + t[1] + '</div>'; }).join('') + '</div><div id="tabbody" style="padding-bottom:70px"></div>' +
+    '<div class="msg" id="smsg"></div><div class="actions"><span class="sp"></span><span class="btn" id="cancel">Close</span><span class="btn p" id="save">Save and apply</span></div>';
+  show('settings', h);
+  $$('.stab div').forEach(function(d){ d.onclick = function(){ readTab(); S.tab = d.dataset.t; settings(); }; });
+  drawTab();
+  $('#cancel').onclick = function(){ if (T && T.closeSettings) T.closeSettings(); else window.close(); };
+  $('#save').onclick = function(){ readTab(); saveSettings(); };
+}
+function readTab(){
+  if (S.tab === 'espn' && $('#swid')) { S.swid = $('#swid').value.trim(); S.s2 = $('#s2').value.trim(); }
+}
+function drawTab(){
+  var b = $('#tabbody');
+  if (S.tab === 'teams') {
+    var rows = S.teams.map(function(t, i){
+      return '<div class="trow"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><small>' + (t.platform === 'sleeper' ? 'Sleeper' : 'ESPN') + (t.median_top ? ' &middot; weekly median' : '') + '</small></div><div class="id">' + esc(t.league_id) + '</div><div class="rm" data-i="' + i + '">Remove</div></div>';
+    }).join('');
+    b.innerHTML = rows + (S.teams.length < S.max ? '<div class="addbox" id="add">+ Add a team</div>' : '<div class="sub">The ticker shows up to ' + S.max + ' teams.</div>') + '<div id="newbox"></div>';
+    $$('.rm').forEach(function(r){ r.onclick = function(){ S.teams.splice(+r.dataset.i, 1); drawTab(); }; });
+    if ($('#add')) $('#add').onclick = function(){ addTeamBox(); };
+  } else if (S.tab === 'espn') {
+    b.innerHTML = '<div class="sub">Your ESPN codes are saved on this computer' + (S.hasCodes ? '' : ' (none yet)') + '. Paste new ones only if ESPN stops working.</div>' +
+      (T && T.signInEspn ? '<div style="margin-bottom:18px"><span class="btn" id="auto">Sign in with ESPN again</span><div class="msg" id="automsg"></div></div>' : '') +
+      '<div class="two"><div><label>SWID</label><input class="inp" id="swid" placeholder="leave empty to keep the saved one" spellcheck="false"></div>' +
+      '<div><label>espn_s2</label><input class="inp" id="s2" placeholder="leave empty to keep the saved one" spellcheck="false"></div></div>';
+    if ($('#auto')) $('#auto').onclick = function(){ T.signInEspn().then(function(r){ if (r && r.swid) { $('#swid').value = r.swid; $('#s2').value = r.espn_s2; $('#automsg').className = 'msg ok'; $('#automsg').textContent = 'Got both codes. Press Save.'; } else { $('#automsg').textContent = (r && r.error) || 'Could not get the codes.'; } }); };
+  } else if (S.tab === 'look') {
+    b.innerHTML = lookHtml(); bindLook();
+  } else {
+    b.innerHTML = '<div class="sub">These work from anywhere, even while a game is full screen.</div><div class="keys" style="margin-top:0">' +
+      [['P', 'Lineup view'], ['S', 'Mute / unmute sounds'], ['1 / 2 / 3', 'Pick monitor'], ['T', 'Top or bottom'], ['Up / Down', 'Bigger / smaller'], ['PageUp / PageDown', 'More solid / more see-through'], ['Left / Right', 'Stream delay -5s / +5s'], [',', 'Settings'], ['Q', 'Quit']]
+        .map(function(k){ return '<span><kbd>' + MOD + '+' + k[0] + '</kbd>' + k[1] + '</span>'; }).join('') + '</div>';
+  }
+}
+function addTeamBox(){
+  var i = S.teams.length;
+  S.teams.push({platform: 'espn', league_id: '', username: '', name: '', ok: false, adding: true});
+  var nb = $('#newbox');
+  nb.innerHTML = '<div class="plat" style="margin-bottom:12px"><div class="lab" style="width:auto">Which service?</div><div class="chips">' +
+    '<div class="chip sel" data-p="espn">ESPN</div><div class="chip" data-p="sleeper">Sleeper</div></div></div><div id="rowbox"></div>' +
+    '<div style="display:flex;gap:10px;margin-bottom:12px"><span class="btn sm" id="addok">Add this team</span><span class="btn sm" id="addno">Cancel</span></div>';
+  if ($('#add')) $('#add').classList.add('hide');
+  function drawRow(){ $('#rowbox').innerHTML = teamRow(i, S.teams[i]); bindRow(i); }
+  drawRow();
+  $$('#newbox .chip[data-p]').forEach(function(c){ c.onclick = function(){ S.teams[i].platform = c.dataset.p; S.teams[i].ok = false; $$('#newbox .chip[data-p]').forEach(function(x){ x.classList.toggle('sel', x === c); }); drawRow(); }; });
+  $('#addno').onclick = function(){ S.teams.pop(); drawTab(); };
+  $('#addok').onclick = function(){
+    if (!S.teams[i].ok) { setRes(i, 'err', 'Check the League ID first (press Check).'); return; }
+    delete S.teams[i].adding; drawTab();
+  };
+}
+function saveSettings(){
+  var m = $('#smsg');
+  if (S.teams.some(function(t){ return t.adding; })) { m.className = 'msg'; m.textContent = 'Finish adding the new team first (or cancel it).'; return; }
+  if (!S.teams.length) { m.className = 'msg'; m.textContent = 'Keep at least one team.'; return; }
+  var p = payload();
+  api('/api/config', p).then(function(r){
+    if (!r.ok) { m.className = 'msg'; m.textContent = r.error || 'Could not save.'; return; }
+    if (p.swid) S.hasCodes = true;
+    applyWindow();
+    m.className = 'msg ok'; m.textContent = 'Saved. The ticker is updating.';
+    if (T && T.settingsSaved) T.settingsSaved();
+  });
+}
+
+/* ---------- start ---------- */
+function start(){
+  var qs = new URLSearchParams(location.search);
+  Promise.all([api('/api/config'), api('/api/old_install'), (T && T.getDisplays) ? T.getDisplays() : Promise.resolve([]), (T && T.getWindow) ? T.getWindow() : Promise.resolve(null)]).then(function(a){
+    var c = a[0]; S.cfg = c; S.old = a[1] && a[1].found ? a[1] : null; S.displays = a[2] || []; var w = a[3];
+    if (w) { S.display = w.display || 0; S.pos = w.pos || 'bottom'; }
+    S.hasCodes = !!c.has_espn_codes; S.max = c.max_leagues || 4;
+    S.delay = Math.round(c.settings.delay_seconds); S.opacity = Math.round(c.settings.opacity * 100);
+    var hasTeams = !c.needs_setup && !qs.get('wizard');
+    if (hasTeams) {
+      S.mode = 'settings';
+      S.teams = c.leagues.map(function(l){ return {platform: l.platform, league_id: l.league_id, name: l.name, username: l.username || '', median_top: l.median_top, ok: true}; });
+      settings();
+    } else {
+      S.mode = 'wizard'; drawRail();
+      if (S.old) { found(); } else { welcome(); }
+    }
+  });
+}
+start();
+})();
+</script>
+</body></html>

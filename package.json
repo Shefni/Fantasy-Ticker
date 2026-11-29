@@ -1,0 +1,37 @@
+{
+  "name": "fantasy-ticker",
+  "productName": "Fantasy Ticker",
+  "version": "1.0.0",
+  "description": "Live fantasy football ticker that sits on top of the game",
+  "private": true,
+  "main": "main.js",
+  "author": "Fantasy Ticker",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.fantasyticker.app",
+    "productName": "Fantasy Ticker",
+    "files": ["main.js", "preload.js", "assets/**/*", "package.json"],
+    "extraResources": [{ "from": "dist/fantasy-server", "to": "server" }],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Fantasy-Ticker-Setup-${version}.exe"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.png",
+      "category": "public.app-category.sports",
+      "identity": null,
+      "artifactName": "Fantasy-Ticker-${version}-mac-${arch}.dmg"
+    },
+    "publish": [{ "provider": "github", "releaseType": "release" }]
+  }
+}
