@@ -420,7 +420,7 @@ def left_count(lineup):
     return sum(1 for p in lineup if is_starter(p) and to_play(p))
 
 
-MEDIAN_DEFAULT = {"Obi-Jan Kenobi": 6}  # league (team) name -> how many top scorers of the week get the median win
+MEDIAN_DEFAULT = {"Red Zone Raiders": 6}  # demo only: team name -> how many top scorers of the week get the median win
 
 
 def team_totals(game):
@@ -1001,7 +1001,7 @@ class LiveProvider:
 
     def median_top(self, idx):
         lg = self.cfg["leagues"][idx]
-        return int(lg.get("median_top") or MEDIAN_DEFAULT.get(lg.get("name"), 0))
+        return int(lg.get("median_top") or 0)
 
     def new_rz(self):
         """Teams that got the ball in the red zone since the last poll (the very first poll reports none)."""
@@ -1104,9 +1104,9 @@ class FakePlayer:
 
 
 DEMO_RECORDS = {   # team name -> (wins, losses, ties), just for the demo
-    "Bibi's Bomb Squad": (8, 2, 0), "Big Band in Jacksonville": (5, 5, 0),
-    "Etay Schefter": (7, 3, 0), "$teelerMoney": (4, 5, 1),
-    "Obi-Jan Kenobi": (6, 4, 0), "Strib Club": (3, 7, 0),
+    "Gridiron Guardians": (8, 2, 0), "Blitz Brothers": (5, 5, 0),
+    "Fourth Down Heroes": (7, 3, 0), "Hail Mary Club": (4, 5, 1),
+    "Red Zone Raiders": (6, 4, 0), "Waiver Wire Wizards": (3, 7, 0),
 }
 
 
@@ -1145,7 +1145,7 @@ class FakeGame:
 
 
 DEMO_DATA = [
-    ("Bibi's Bomb Squad", "Big Band in Jacksonville", False,
+    ("Gridiron Guardians", "Blitz Brothers", False,
      [("Drake Maye", "QB", "QB", 4431452, 21.99), ("Jahmyr Gibbs", "RB", "RB", 4429795, 23.86),
       ("Derrick Henry", "RB", "RB", 3043078, 14.2),
       ("Nico Collins", "WR", "WR", 4258173, 13.66), ("Justin Jefferson", "WR", "WR", 4262921, 15.1),
@@ -1157,7 +1157,7 @@ DEMO_DATA = [
       ("DK Metcalf", "WR", "WR", 4047650, 10.57), ("Puka Nacua", "WR", "WR", 4426515, 16.2),
       ("Brenton Strange", "TE", "TE", 4430539, 9.57), ("Amon-Ra St. Brown", "WR", "RB/WR/TE", 4374302, 15.7),
       ("Eagles D/ST", "D/ST", "D/ST", 9905, 8.9), ("Brandon Aubrey", "K", "K", 4361741, 9.4)]),
-    ("Etay Schefter", "$teelerMoney", True,
+    ("Fourth Down Heroes", "Hail Mary Club", True,
      [("Trevor Lawrence", "QB", "QB", 4360310, 21.56), ("Javonte Williams", "RB", "RB", 4361579, 15.05),
       ("Kyren Williams", "RB", "RB", 4361411, 14.9),
       ("Davante Adams", "WR", "WR", 16800, 12.2), ("Zay Flowers", "WR", "WR", 4429205, 13.3),
@@ -1168,7 +1168,7 @@ DEMO_DATA = [
       ("Drake London", "WR", "WR", 4426502, 15.16), ("Garrett Wilson", "WR", "WR", 4569618, 12.8),
       ("George Kittle", "TE", "TE", 3040151, 15.61), ("Travis Etienne", "RB", "RB/WR/TE", 4239996, 11.2),
       ("Steelers D/ST", "D/ST", "D/ST", 9907, 6.7), ("Cairo Santos", "K", "K", 3051889, 9.5)]),
-    ("Obi-Jan Kenobi", "Strib Club", False,
+    ("Red Zone Raiders", "Waiver Wire Wizards", False,
      [("Dak Prescott", "QB", "QB", 2577417, 16.55), ("Bijan Robinson", "RB", "RB", 4430807, 16.77),
       ("Josh Jacobs", "RB", "RB", 4047365, 13.9),
       ("CeeDee Lamb", "WR", "WR", 4241389, 14.1), ("Jaxon Smith-Njigba", "WR", "WR", 4567048, 15.3),

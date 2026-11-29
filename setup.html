@@ -106,6 +106,9 @@ input[type=range]{width:100%;accent-color:var(--mine);margin:12px 0 4px}
 .trow .mv span:hover{filter:brightness(1.3)}
 .trow .mv span.off{opacity:.25;pointer-events:none}
 .ord{color:var(--muted);font-size:13px;margin:-8px 0 14px}
+.med{display:flex;align-items:center;gap:8px;margin:6px 0 0;color:#9fb0c2;font-size:13px;font-weight:500;text-transform:none;letter-spacing:0}
+.med input[type=checkbox]{accent-color:var(--mine)}
+.med input[type=number]{width:52px;height:26px;border-radius:6px;background:#0c0f14;border:1px solid var(--line);color:#fff;padding:0 6px;font:500 13px Inter,system-ui,'Segoe UI',Arial,sans-serif}
 .trow .rm{justify-self:end;color:#ff7b80;font-weight:700;font-size:13px;cursor:pointer}
 .addbox{padding:14px;border-radius:12px;border:1.5px dashed #3a4a5e;color:#9fc5ae;font-weight:700;text-align:center;margin-bottom:10px;cursor:pointer}
 .msg{margin-top:12px;font-size:14px;color:#ff9a9d;min-height:20px}
@@ -390,10 +393,12 @@ function drawTab(){
   var b = $('#tabbody');
   if (S.tab === 'teams') {
     var rows = S.teams.map(function(t, i){
-      return '<div class="trow"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><small>' + (t.platform === 'sleeper' ? 'Sleeper' : 'ESPN') + (t.median_top ? ' &middot; weekly median' : '') + '</small></div><div class="id">' + esc(t.league_id) + '</div><div class="mv"><span class="' + (i === 0 ? 'off' : '') + '" data-up="' + i + '" title="Show earlier in the ticker">&#9650;</span><span class="' + (i === S.teams.length - 1 ? 'off' : '') + '" data-down="' + i + '" title="Show later in the ticker">&#9660;</span></div><div class="rm" data-i="' + i + '">Remove</div></div>';
+      return '<div class="trow"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><small>' + (t.platform === 'sleeper' ? 'Sleeper' : 'ESPN') + '</small><label class="med"><input type="checkbox" data-med="' + i + '"' + (t.median_top ? ' checked' : '') + '> Weekly median win' + (t.median_top ? ' &middot; top <input type="number" min="1" max="16" data-medn="' + i + '" value="' + t.median_top + '"> scorers of the week get a win' : '') + '</label></div><div class="id">' + esc(t.league_id) + '</div><div class="mv"><span class="' + (i === 0 ? 'off' : '') + '" data-up="' + i + '" title="Show earlier in the ticker">&#9650;</span><span class="' + (i === S.teams.length - 1 ? 'off' : '') + '" data-down="' + i + '" title="Show later in the ticker">&#9660;</span></div><div class="rm" data-i="' + i + '">Remove</div></div>';
     }).join('');
     b.innerHTML = (S.teams.length > 1 ? '<div class="ord">The ticker shows your teams in this order, left to right. Use the arrows to change it, then Save and apply.</div>' : '') + rows + (S.teams.length < S.max ? '<div class="addbox" id="add">+ Add a team</div>' : '<div class="sub">The ticker shows up to ' + S.max + ' teams.</div>') + '<div id="newbox"></div>';
     $$('.rm').forEach(function(r){ r.onclick = function(){ S.teams.splice(+r.dataset.i, 1); drawTab(); }; });
+    $$('[data-med]').forEach(function(c){ c.onchange = function(){ var t = S.teams[+c.dataset.med]; t.median_top = c.checked ? (t.median_top || 6) : 0; drawTab(); }; });
+    $$('[data-medn]').forEach(function(n){ n.oninput = function(){ var v = parseInt(n.value, 10); if (v >= 1 && v <= 16) S.teams[+n.dataset.medn].median_top = v; }; });
     var swap = function(i, j){ if (j < 0 || j >= S.teams.length) return; var t = S.teams[i]; S.teams[i] = S.teams[j]; S.teams[j] = t; drawTab(); };
     $$('[data-up]').forEach(function(a){ a.onclick = function(){ swap(+a.dataset.up, +a.dataset.up - 1); }; });
     $$('[data-down]').forEach(function(a){ a.onclick = function(){ swap(+a.dataset.down, +a.dataset.down + 1); }; });
