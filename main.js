@@ -29,7 +29,7 @@ let BASE = process.env.TICKER_URL || 'http://127.0.0.1:8765/';
 const DATA_DIR = PACKAGED ? app.getPath('userData') : (process.env.TICKER_DATA || __dirname);
 const STATE_FILE = path.join(DATA_DIR, 'window.json');
 
-let st = { display: 0, pos: 'bottom', scale: 0.8 };
+let st = { display: 0, pos: 'bottom', scale: 0.8, edge: false };
 try { Object.assign(st, JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))); } catch (e) {}
 let win = null;          // the ticker bar
 let setupWin = null;     // the setup / settings window
@@ -53,7 +53,7 @@ let anim = null;
 
 function target() {
   const d = currentDisplay();
-  const a = fullscreen ? d.bounds : d.workArea;   // full screen: use the very edge, ignore the taskbar
+  const a = (fullscreen || st.edge) ? d.bounds : d.workArea;   // full screen (or the 'always at the edge' option): use the very edge, ignore the taskbar / menu bar / Dock
   const h = Math.max(60, Math.round((168 + (peek ? PEEK_CSS : 0)) * st.scale));
   const y = st.pos === 'top' ? a.y : a.y + a.height - h;
   return { x: a.x, y: y, width: a.width, height: h };
@@ -79,9 +79,17 @@ function place(slide) {
   }, 16);
 }
 
-// is the window you are using covering a whole monitor? (Windows only: on a Mac the ticker simply floats above full-screen apps)
+// is the window you are using covering a whole monitor?
 function checkFullscreen() {
-  if (process.platform !== 'win32' || !win) return;
+  if (!win) return;
+  if (IS_MAC) {
+    // a full-screen app hides the menu bar and the Dock, so the usable area becomes the whole screen
+    const d = currentDisplay();
+    const fs = d.workArea.height >= d.bounds.height - 4;
+    if (fs !== fullscreen) { fullscreen = fs; place(true); }
+    return;
+  }
+  if (process.platform !== 'win32') return;
   let id = '';
   try { id = String(win.getNativeWindowHandle().readBigUInt64LE(0)); } catch (e) {}
   http.get(BASE.replace(/\/$/, '') + '/fullscreen' + (id ? '?hwnd=' + id : ''), function (r) {
@@ -224,13 +232,14 @@ ipcMain.handle('app:getDisplays', function () {
     return { id: i, label: 'Monitor ' + (i + 1) + (d.id === primary ? ' (main)' : '') };
   });
 });
-ipcMain.handle('app:getWindow', function () { return { display: st.display, pos: st.pos }; });
+ipcMain.handle('app:getWindow', function () { return { display: st.display, pos: st.pos, edge: !!st.edge }; });
 ipcMain.handle('app:setWindow', function (e, o) {
   o = o || {};
   const n = screen.getAllDisplays().length;
   if (typeof o.display === 'number' && o.display >= 0 && o.display < n) st.display = o.display;
   const posChanged = (o.pos === 'top' || o.pos === 'bottom') && o.pos !== st.pos;
   if (o.pos === 'top' || o.pos === 'bottom') st.pos = o.pos;
+  if (typeof o.edge === 'boolean') st.edge = o.edge;
   save(); place(); if (posChanged) load();
   return true;
 });

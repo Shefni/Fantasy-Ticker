@@ -104,13 +104,25 @@ html.top .tab{border-radius:0 0 12px 12px;border-top:1px solid rgba(255,255,255,
 .c4 .sc{width:84px;font-size:28px}
 .c4 .wp{width:84px}
 .c4 .nm{font-size:17px}
+.cmp .cell{padding:8px 8px;gap:5px}
+.cmp .sc{width:74px;font-size:27px}
+.cmp .sc.l{margin-right:5px}.cmp .sc.r{margin-left:5px}
+.cmp .wp,.cmp .wp .track,.cmp .wp .nums{width:76px}
+.cmp .wp .nums{font-size:15px}
+.cmp .wp .lab{letter-spacing:.08em}
+.cmp .pj{font-size:11.5px}
+.cmp2 .sc{width:62px;font-size:23px}
+.cmp2 .wp,.cmp2 .wp .track,.cmp2 .wp .nums{width:62px}
+.cmp2 .wp .nums{font-size:13.5px}
+.cmp2 .nm{max-height:calc(3.15em + 4px)}
+.cmp2 .wp .lab{font-size:10px;letter-spacing:.04em}
 .side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:5px}
 .side.l{align-items:flex-start;text-align:left}
 .side.r{align-items:flex-end;text-align:right}
-.nm{overflow-wrap:anywhere;font:700 19px/1.05 'Barlow Condensed',sans-serif;color:#f4f6f8;padding:2px 0;border-radius:4px;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transition:background-color .3s,color .3s,padding .3s}
+.nm{overflow-wrap:break-word;font:700 19px/1.05 'Barlow Condensed',sans-serif;color:#f4f6f8;padding:2px 0;border-radius:4px;max-width:100%;overflow:hidden;display:block;max-height:calc(2.1em + 4px);transition:background-color .3s,color .3s,padding .3s}
 .pj{font:500 13px/1 'Inter',sans-serif;color:var(--muted)}
-.rec{margin-left:6px;font:600 14px/1 'Inter',sans-serif;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rec.pre{margin-left:0;margin-right:6px}
+.rec{margin-left:0;font:600 .74em/1 'Inter',sans-serif;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec.pre{margin-right:0}
 .cell.lit-mine .side.l .rec,.cell.lit-opp .side.r .rec{color:inherit;opacity:.7}
 .sc{flex:none;width:100px;height:38px;overflow:hidden;font:800 32px/38px 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#fff;transition:color .3s}
 .sc.l{text-align:right;margin-right:14px}
@@ -355,6 +367,7 @@ html.top #peek.on{transform:none}
     Array.prototype.slice.call(bar.querySelectorAll('.cell')).forEach(function(e){ e.remove(); });
     cells = []; alertQ = []; alertBusy = []; alertTimer = [];
     bar.classList.toggle('c4', n >= 4);   // four matchups: slightly tighter boxes so the team names fit
+    setTimeout(fitAllNames, 0);
     for (var i = 0; i < n; i++){
       var col = document.createElement('div'); col.className = 'col'; strip.appendChild(col);
       var root = document.createElement('div'); root.className = 'cell';
@@ -640,9 +653,37 @@ html.top #peek.on{transform:none}
     el.__k = key; el.textContent = name;
     if (rec){
       var s = document.createElement('span'); s.className = 'rec' + (before ? ' pre' : ''); s.textContent = '(' + rec + ')';
-      if (before) el.insertBefore(s, el.firstChild); else el.appendChild(s);   // right-hand teams: record on the left of the name
+      // a real space between the name and the record, so a line can break there instead of inside a word
+      if (before){ el.insertBefore(document.createTextNode(' '), el.firstChild); el.insertBefore(s, el.firstChild); }
+      else { el.appendChild(document.createTextNode(' ')); el.appendChild(s); }   // right-hand teams: record on the left of the name
     }
+    fitName(el);
   }
+
+  // shrink a team name (and its record) until it fits in two lines without cutting words or adding "..."
+  function fitName(el){
+    if (!el || !el.textContent || !el.clientWidth) return;
+    el.style.fontSize = '';
+    var max = parseFloat(getComputedStyle(el).fontSize) || 19;
+    el.style.maxHeight = 'none'; el.style.overflowWrap = 'normal';   // measure every line, and whether a word is too wide
+    for (var fs = max; fs > 10; fs -= 0.5){
+      el.style.fontSize = fs + 'px';
+      var lines = bar.classList.contains('cmp2') ? 3 : 2;
+      if (el.scrollHeight <= Math.ceil(fs * 1.05 * lines) + 5 && el.scrollWidth <= el.clientWidth + 1) break;
+    }
+    el.style.maxHeight = ''; el.style.overflowWrap = '';
+  }
+  // narrow screens (a laptop, or four matchups): smaller score boxes so the team names get the room
+  function compact(){
+    var c = cells[0] && cells[0].root; if (!c) return;
+    bar.classList.remove('cmp', 'cmp2');
+    var w = c.getBoundingClientRect().width;
+    if (w < 640) bar.classList.add('cmp');
+    if (w < 420) bar.classList.add('cmp2');   // four matchups on a laptop: names may use three lines
+  }
+  function fitAllNames(){ compact(); cells.forEach(function(c){ if (c){ fitName(c.nmL); fitName(c.nmR); } }); }
+  window.addEventListener('resize', function(){ clearTimeout(fitAllNames.t); fitAllNames.t = setTimeout(fitAllNames, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAllNames);
 
   function light(i, side, ms, neg){
     var c = cells[i]; if (!c) return;
