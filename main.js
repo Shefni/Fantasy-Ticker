@@ -259,7 +259,12 @@ ipcMain.handle('app:signInEspn', function () {
     }, 1000);
     const to = setTimeout(function () { finish({ error: 'That took too long. Try again, or copy the codes by hand.' }); }, 10 * 60 * 1000);
     w.on('closed', function () { finish({ error: 'The sign-in window was closed before ESPN gave the codes.' }); });
-    w.loadURL('https://fantasy.espn.com/football/');
+    // a short note at the top of ESPN's page, so it is clear what to do
+    const NOTE = "document.getElementById('ft-note')||document.body.insertAdjacentHTML('afterbegin','<div id=\"ft-note\" style=\"position:sticky;top:0;z-index:2147483647;background:#1fbf6b;color:#04210f;font:600 14px -apple-system,Segoe UI,Arial,sans-serif;padding:10px 14px;text-align:center\">Log in with the person icon at the top right (or the Log In button). This window closes by itself once you are signed in.</div>')";
+    w.webContents.on('did-finish-load', function () { w.webContents.executeJavaScript(NOTE).catch(function () {}); });
+    w.on('page-title-updated', function (e) { e.preventDefault(); });
+    w.setTitle('Sign in to ESPN: use the person icon at the top right');
+    w.loadURL('https://www.espn.com/fantasy/football/');
   });
 });
 

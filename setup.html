@@ -233,7 +233,7 @@ function codes(){
     (T && T.signInEspn ? '<div style="margin-bottom:18px"><span class="btn p" id="auto">Sign in with ESPN (automatic)</span><span style="margin-left:14px;color:var(--muted)">Opens ESPN\'s own login. Nothing is typed here.</span><div class="msg" id="automsg"></div></div><div class="sub" style="margin-bottom:12px">Or copy them by hand:</div>' : '') +
     '<div class="two"><div><div class="steps">' +
     '<div><b class="nn">1</b><span>Open <b style="color:#fff">espn.com</b> in Chrome and sign in</span></div>' +
-    '<div><b class="nn">2</b><span>Press <b style="background:#2a3442;padding:1px 7px;border-radius:5px;color:#fff">F12</b>, open <i style="color:#fff">Application &rarr; Cookies &rarr; espn.com</i></span></div>' +
+    '<div><b class="nn">2</b><span>Press <b style="background:#2a3442;padding:1px 7px;border-radius:5px;color:#fff">' + (MAC ? 'Cmd+Option+I' : 'F12') + '</b>, open <i style="color:#fff">Application &rarr; Cookies &rarr; espn.com</i></span></div>' +
     '<div><b class="nn">3</b><span>Copy the values of <i style="color:#ffd666">SWID</i> and <i style="color:#ffd666">espn_s2</i> and paste them here</span></div></div>' +
     '<div class="cookies"><div><span>Name</span><span>Value</span><span>Domain</span></div><div><span>ESPN-ONESITE&hellip;</span><span>5f2b&hellip;</span><span>.espn.com</span></div>' +
     '<div class="hl"><span>SWID</span><span>{A1B2C3D4-&hellip;}</span><span>.espn.com</span></div><div class="hl"><span>espn_s2</span><span>AEBx9t3K&hellip;</span><span>.espn.com</span></div><div><span>country</span><span>us</span><span>.espn.com</span></div></div></div>' +

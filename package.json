@@ -16,9 +16,22 @@
   "build": {
     "appId": "com.fantasyticker.app",
     "productName": "Fantasy Ticker",
-    "files": ["main.js", "preload.js", "assets/**/*", "package.json"],
-    "extraResources": [{ "from": "dist/fantasy-server", "to": "server" }],
-    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/fantasy-server",
+        "to": "server"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -32,6 +45,12 @@
       "identity": null,
       "artifactName": "Fantasy-Ticker-${version}-mac-${arch}.dmg"
     },
-    "publish": [{ "provider": "github", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ],
+    "afterSign": "adhoc-sign.js"
   }
 }
