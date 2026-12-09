@@ -29,7 +29,7 @@ let BASE = process.env.TICKER_URL || 'http://127.0.0.1:8765/';
 const DATA_DIR = PACKAGED ? app.getPath('userData') : (process.env.TICKER_DATA || __dirname);
 const STATE_FILE = path.join(DATA_DIR, 'window.json');
 
-let st = { display: 0, pos: 'bottom', scale: 0.8, edge: false };
+let st = { display: 0, pos: 'bottom', scale: 0.8, edge: IS_MAC };   // Mac: sits on the very edge by default
 try { Object.assign(st, JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))); } catch (e) {}
 let win = null;          // the ticker bar
 let setupWin = null;     // the setup / settings window
@@ -50,12 +50,15 @@ let peek = false;         // the lineup view is open (the window is taller while
 const PEEK_CSS = 602;     // how much taller, in page pixels (room for 12 lineup rows: super flex, extra flex spots; the window is see-through and click-through, so unused room is invisible)
 let fullscreen = false;   // a video is full screen on the monitor the ticker is on
 let anim = null;
+let dodge = 0;   // how far the ticker has stepped aside so you can reach the menu bar / Dock / taskbar
+const dockGaps = {};   // Mac: the biggest Dock gap seen on each side of each monitor
 
 function target() {
   const d = currentDisplay();
   const a = (fullscreen || st.edge) ? d.bounds : d.workArea;   // full screen (or the 'always at the edge' option): use the very edge, ignore the taskbar / menu bar / Dock
   const h = Math.max(60, Math.round((168 + (peek ? PEEK_CSS : 0)) * st.scale));
-  const y = st.pos === 'top' ? a.y : a.y + a.height - h;
+  let y = st.pos === 'top' ? a.y : a.y + a.height - h;
+  if (dodge) y += st.pos === 'top' ? dodge : -dodge;
   return { x: a.x, y: y, width: a.width, height: h };
 }
 
@@ -83,9 +86,13 @@ function place(slide) {
 function checkFullscreen() {
   if (!win) return;
   if (IS_MAC) {
-    // a full-screen app hides the menu bar and the Dock, so the usable area becomes the whole screen
-    const d = currentDisplay();
-    const fs = d.workArea.height >= d.bounds.height - 4;
+    // a full-screen app hides the menu bar and the Dock. macOS keeps reporting the menu bar as taken,
+    // so watch the Dock instead: if the side where the Dock normally sits suddenly has no gap, it is full screen
+    const d = currentDisplay(), b = d.bounds, wa = d.workArea;
+    const gaps = [wa.x - b.x, (b.x + b.width) - (wa.x + wa.width), (b.y + b.height) - (wa.y + wa.height)];
+    const seen = dockGaps[d.id] || (dockGaps[d.id] = [0, 0, 0]);
+    gaps.forEach(function (g, i) { if (g > seen[i]) seen[i] = g; });
+    const fs = wa.height >= b.height - 4 || gaps.some(function (g, i) { return seen[i] > 20 && g < 2; });
     if (fs !== fullscreen) { fullscreen = fs; place(true); }
     return;
   }
@@ -101,6 +108,33 @@ function checkFullscreen() {
       if (fs !== fullscreen) { fullscreen = fs; place(true); }
     });
   }).on('error', function () {});
+}
+
+// Sitting on the very edge covers the menu bar / Dock / taskbar. When the mouse goes there, step aside;
+// when the mouse leaves, slide back to the edge.
+function checkDodge() {
+  if (!win) return;
+  const d = currentDisplay(), b = d.bounds, wa = d.workArea;
+  const gaps = [wa.x - b.x, (b.x + b.width) - (wa.x + wa.width), (b.y + b.height) - (wa.y + wa.height)];
+  const seen = dockGaps[d.id] || (dockGaps[d.id] = [0, 0, 0]);
+  gaps.forEach(function (g, i) { if (g > seen[i]) seen[i] = g; });
+  let want = 0;
+  const p = screen.getCursorScreenPoint();
+  const onScreen = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+  if ((IS_MAC ? (fullscreen || st.edge) : st.edge) && onScreen) {
+    const h = Math.round((168 + (peek ? PEEK_CSS : 0)) * st.scale);
+    if (st.pos === 'top') {
+      const bar = IS_MAC ? Math.max(wa.y - b.y, 24) + 4 : (wa.y - b.y);   // menu bar (Mac) or a taskbar at the top (Windows)
+      const zone = dodge ? bar + h : bar;      // once moved, stay moved while the mouse is in the menu bar or its menus
+      if (bar > 0 && p.y - b.y < zone) want = bar;
+    } else {
+      const dockH = seen[2] > 20 ? seen[2] + 4 : (IS_MAC ? 84 : 0);   // Dock / taskbar height, as seen on the normal desktop
+      const fromBottom = b.y + b.height - p.y;
+      const zone = dodge ? dockH + h : (fullscreen ? 6 : dockH);       // full screen: touching the bottom edge brings up the Dock
+      if (dockH > 0 && fromBottom <= zone) want = dockH;
+    }
+  }
+  if (want !== dodge) { dodge = want; place(true); }
 }
 
 function togglePeek() {
@@ -149,6 +183,7 @@ function createTicker() {
     resizable: false, hasShadow: false, skipTaskbar: true,
     focusable: false,           // never steals the keyboard from your video player
     alwaysOnTop: true,
+    enableLargerThanScreen: true,   // Mac: lets the window sit up in the menu bar area (otherwise macOS pushes it down below the menu bar)
     webPreferences: { backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   win.setAlwaysOnTop(true, 'screen-saver');   // stay above full-screen video too
@@ -164,6 +199,7 @@ function createTicker() {
   registerKeys();
   console.log('Monitors found: ' + screen.getAllDisplays().length);
   setInterval(checkFullscreen, 700);
+  setInterval(checkDodge, 120);
 
   // if the background program has stopped, close this window too (from the folder), or restart it (installed app)
   let misses = 0;

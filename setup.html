@@ -331,7 +331,7 @@ function lookHtml(){
   return '<div class="opts"><div><label>Monitor</label><div class="mons" id="mons">' + monitorsHtml() + '</div></div>' +
     '<div><label>Position</label><div class="seg" id="seg"><div data-p="top" class="' + (S.pos === 'top' ? 'sel' : '') + '">Top</div><div data-p="bottom" class="' + (S.pos === 'bottom' ? 'sel' : '') + '">Bottom</div></div></div>' +
     '<div><label>Stream delay (match your stream)</label><input type="range" id="dl" min="0" max="90" step="5" value="' + S.delay + '"><div class="sv"><span>Live</span><b id="dlv">' + S.delay + ' seconds</b><span>90s</span></div></div>' +
-    '<div style="grid-column:1/-1"><label class="med" style="font-size:14px"><input type="checkbox" id="edge"' + (S.edge ? ' checked' : '') + '> Always sit at the very edge of the screen (covers the ' + (MAC ? 'menu bar / Dock' : 'taskbar') + '; clicks still go through). Full-screen video always uses the edge.</label></div>' +
+    '<div style="grid-column:1/-1"><label class="med" style="font-size:14px"><input type="checkbox" id="edge"' + (S.edge ? ' checked' : '') + '> Sit at the very edge of the screen. When your mouse goes to the ' + (MAC ? 'menu bar or Dock' : 'taskbar') + ', the ticker steps aside, then slides back. Full-screen video always uses the edge.</label></div>' +
     '<div><label>See-through</label><input type="range" id="op" min="30" max="100" step="5" value="' + S.opacity + '"><div class="sv"><span>Clear</span><b id="opv">' + S.opacity + '%</b><span>Solid</span></div></div></div>' +
     '<div class="keys"><span><kbd>' + MOD + '+P</kbd>Lineup view</span><span><kbd>' + MOD + '+S</kbd>Mute sounds</span><span><kbd>' + MOD + '+1/2</kbd>Pick monitor</span><span><kbd>' + MOD + '+,</kbd>Settings</span></div>';
 }
