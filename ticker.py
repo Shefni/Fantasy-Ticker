@@ -168,6 +168,9 @@ def norm_team(ab):
     return _ABBR.get(ab, ab)
 
 
+GAME_OPP = {}   # NFL team -> the team it plays this week (lets a D/ST light up while its defense is on the field)
+
+
 def refresh_progress():
     import urllib.request
     url = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
@@ -207,6 +210,9 @@ def refresh_progress():
                             scores[ab] = int(float(c.get("score")))
                         except Exception:
                             pass
+            cab = [norm_team(((c.get("team", {}) or {}).get("abbreviation"))) for c in (comp.get("competitors", []) or [])]
+            if len(cab) == 2 and all(cab):
+                GAME_OPP[cab[0]], GAME_OPP[cab[1]] = cab[1], cab[0]
             try:
                 info.update(game_texts(ev, comp, state, st))
             except Exception:
@@ -312,6 +318,18 @@ def field_at(t):
     return pick[1], pick[2]
 
 
+def field_for(p, ball, rz):
+    """0 = nothing, 1 = yellow (on the field), 2 = red (red zone). A player: his offense has the ball.
+    A D/ST: its defense is on the field (the other team has the ball); red when that team is in the red zone."""
+    if p.get("fo"):
+        t = p.get("team")
+    elif p.get("fd"):
+        t = GAME_OPP.get(p.get("team"))
+    else:
+        return 0
+    return 2 if t in rz else (1 if t in ball else 0)
+
+
 def with_field(matchups, t):
     """Copy of the matchups with each player's yellow / red box worked out for time t."""
     ball, rz = field_at(t)
@@ -322,7 +340,7 @@ def with_field(matchups, t):
             out.append(m)
             continue
         m2 = dict(m)
-        m2["roster"] = {side: [dict(p, field=(2 if p.get("team") in rz else (1 if p.get("team") in ball else 0)) if p.get("fo") else 0) for p in r.get(side, [])] for side in ("mine", "opp")}
+        m2["roster"] = {side: [dict(p, field=field_for(p, ball, rz)) for p in r.get(side, [])] for side in ("mine", "opp")}
         out.append(m2)
     return out
 
@@ -356,6 +374,22 @@ def maybe_refresh_progress(force=False):
             log("Could not read game clocks (%s) - using the simpler estimate." % e)
 
 
+def kickoff_progress(p):
+    """How far into his game a player is, from the kickoff time alone (about 3 h 05 for a game).
+    Used only when the live game clock cannot be read, so projections still move during games."""
+    gd = getattr(p, "game_date", None)
+    if not gd:
+        return None
+    try:
+        import datetime as _dt
+        el = (_dt.datetime.now() - gd).total_seconds()
+    except Exception:
+        return None
+    if el <= 0:
+        return 0.0
+    return min(el / (185 * 60.0), 0.99)
+
+
 def remaining(p):
     """Projected points a starter still has to score this week."""
     proj = max(num(getattr(p, "projected_points", 0)), 0.0)
@@ -377,6 +411,10 @@ def remaining(p):
         g = num(gp, -1)
         if g >= 0:
             prog = g / 100.0 if g > 1.0 else g
+    if prog is not None and prog < 1.0:
+        kp = kickoff_progress(p)
+        if kp is not None:
+            prog = kp
     if prog is None or (prog == 0 and pts != 0):
         if pts == 0:
             prog = 0.0
@@ -565,8 +603,9 @@ def peek_row(p):
     team = norm_team(getattr(p, "proTeam", ""))
     frac = NFL_PROGRESS.get(team)
     gp = num(getattr(p, "game_played", 0), 0.0)
-    began = (frac > 0) if frac is not None else (abs(pts) > 0 or gp > 0)
+    began = (frac > 0) if frac is not None else (abs(pts) > 0 or gp > 0 or (kickoff_progress(p) or 0) > 0)
     final = (frac is not None and frac >= 1.0) or (frac is None and gp >= 100)
+    began = began or final
     rem = remaining(p)
     status = str(getattr(p, "injuryStatus", "") or "").upper()
     slot = str(getattr(p, "slot_position", "") or "").upper()
@@ -590,7 +629,9 @@ def peek_row(p):
     return {
         "slot": slot or pos, "name": short_name(getattr(p, "name", "")), "pid": getattr(p, "playerId", None), "team": team,
         "info": GAME_INFO.get(team, ""), "pts": round(pts, 2) if began else None,
-        "proj": None if final else proj, "live": bool(began and not final), "inj": inj, "arrow": arrow, "field": 0, "fo": bool(fo),
+        "proj": round(orig, 1) if final else proj,   # finished: his original projection stays under his points
+        "live": bool(began and not final), "inj": inj, "arrow": arrow, "field": 0, "fo": bool(fo),
+        "fd": bool((slot == "D/ST" or pos in ("D/ST", "DST")) and not final),
         "stats": (stat_line(clean(getattr(p, "breakdown", {})), pos or slot) or ("No stats" if pos not in ("D/ST", "DST") else "")) if began else "",
     }
 
@@ -1194,6 +1235,9 @@ DEMO_DATA = [
       ("Trey McBride", "TE", "TE", 4361307, 12.6), ("Tee Higgins", "WR", "RB/WR/TE", 4035538, 11.2),
       ("Bills D/ST", "D/ST", "D/ST", 9909, 7.4), ("Ka'imi Fairbairn", "K", "K", 3045190, 8.8)]),
 ]
+
+DEMO_OPP = {"DAL": "PHI", "NYG": "HOU", "DET": "BUF", "PIT": "BAL", "CIN": "DEN", "ATL": "SF", "SEA": "NO", "JAX": "GB"}
+
 
 if os.environ.get("DEMO_FOURTH"):   # preview only: a 4th league
     DEMO_DATA.append(("Fourth & Long", "Waiver Wolves", False, DEMO_DATA[1][4], DEMO_DATA[2][3]))
@@ -1945,6 +1989,8 @@ def main():
         threading.Thread(target=idle_watchdog, daemon=True).start()
     if DEMO:
         PROVIDER[0] = DemoProvider()
+        for a, b in DEMO_OPP.items():
+            GAME_OPP[a], GAME_OPP[b] = b, a
         log("DEMO MODE - fake plays, nothing is read from ESPN.")
     else:
         if load_provider():
