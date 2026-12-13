@@ -16,6 +16,20 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+
+def _ssl_context():
+    """Security certificates for web requests. The Mac app has no system certificates of its own,
+    so use the bundle that comes with the 'certifi' package (the same one the ESPN reader uses)."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+SSL_CTX = _ssl_context()
+
 API = os.environ.get("SLEEPER_API", "https://api.sleeper.app/v1").rstrip("/")
 STATS_API = os.environ.get("SLEEPER_STATS_API", "https://api.sleeper.com").rstrip("/")
 
@@ -46,7 +60,7 @@ INJURY = {"QUESTIONABLE": "QUESTIONABLE", "DOUBTFUL": "DOUBTFUL", "OUT": "OUT", 
 
 def fetch(url, timeout=20):
     req = urllib.request.Request(url, headers={"User-Agent": "FantasyTicker/1.0", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

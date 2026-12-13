@@ -18,6 +18,20 @@ import sys
 import threading
 import time
 import webbrowser
+
+
+def _ssl_context():
+    """Security certificates for web requests. The Mac app has no system certificates of its own,
+    so use the bundle that comes with the 'certifi' package (the same one the ESPN reader uses)."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+SSL_CTX = _ssl_context()
 import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -158,7 +172,7 @@ def refresh_progress():
     import urllib.request
     url = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=8) as r:
+    with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as r:
         data = json.loads(r.read().decode("utf-8"))
     out = {}
     rz = {}
