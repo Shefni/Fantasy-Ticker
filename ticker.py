@@ -962,9 +962,11 @@ def poll_once(provider):
                 log("New week (%s) for %s - starting fresh." % (wk, my_name))
             if wk is not None:
                 LAST_WEEK[idx] = wk
+            if hasattr(provider, "my_name_now"):
+                my_name = provider.my_name_now(idx, games)
             game = find_game(games, my_name)
             if game is None:
-                raise RuntimeError("team name '%s' not found in this week's matchups" % my_name)
+                raise RuntimeError("could not find your team ('%s') in this week's matchups - open Settings and press Check on this league" % my_name)
             m, evs = build_matchup(idx, my_name, game, newly_rz)
             top = provider.median_top(idx)
             if top:
@@ -1056,7 +1058,21 @@ class LiveProvider:
 
     def median_top(self, idx):
         lg = self.cfg["leagues"][idx]
-        return int(lg.get("median_top") or 0)
+        top = int(lg.get("median_top") or 0)
+        if top and self.in_playoffs(idx):
+            return 0      # there is no median win in the playoffs
+        return top
+
+    def in_playoffs(self, idx):
+        try:
+            league = self.leagues[idx]
+            if self.platform(idx) == "sleeper":
+                start = int(((league.league or {}).get("settings") or {}).get("playoff_week_start") or 0)
+                return bool(start and getattr(league, "week", 0) and league.week >= start)
+            reg = int(getattr(getattr(league, "settings", None), "reg_season_count", 0) or 0)
+            return bool(reg and int(getattr(league, "current_week", 0) or 0) > reg)
+        except Exception:
+            return False
 
     def new_rz(self):
         """Teams that got the ball in the red zone since the last poll (the very first poll reports none)."""
@@ -1087,6 +1103,61 @@ class LiveProvider:
             return self.leagues[idx].games()
         league = self._league(idx)
         return league.box_scores(), getattr(league, "current_week", None)
+
+    def my_name_now(self, idx, games):
+        """This week's name of your team in league idx. Teams get renamed, so find it by what does not change:
+        the team id saved at setup, then (ESPN) your SWID among the team's owners / (Sleeper) your username,
+        and only then by the saved name. Remembers the team id and the new name for next time."""
+        lg = self.cfg["leagues"][idx]
+        saved = lg.get("name") or ""
+        teams = []
+        for g in games or []:
+            for t in (getattr(g, "home_team", None), getattr(g, "away_team", None)):
+                if t is not None and getattr(t, "team_name", None):
+                    teams.append(t)
+        pick = None
+        tid = lg.get("team_id")
+        if tid is not None:
+            pick = next((t for t in teams if str(getattr(t, "team_id", "")) == str(tid)), None)
+        if pick is None:
+            if self.platform(idx) == "sleeper":
+                user = str(lg.get("username") or "").strip().lower()
+                if user:
+                    pick = next((t for t in teams if getattr(t, "owner_name", None) == user), None)
+            else:
+                swid = norm_swid(self.cfg.get("swid"))
+                if swid:
+                    for t in teams:
+                        owners = getattr(t, "owners", None) or []
+                        ids = [str(o.get("id", "") if isinstance(o, dict) else o).upper() for o in owners]
+                        if swid in ids:
+                            pick = t
+                            break
+        if pick is None:
+            pick = next((t for t in teams if t.team_name == saved), None)
+        if pick is None:
+            return saved
+        changed = False
+        if getattr(pick, "team_id", None) is not None and lg.get("team_id") != pick.team_id:
+            lg["team_id"] = pick.team_id
+            changed = True
+        if pick.team_name != saved:
+            log("Your team in league %s is now called '%s' (was '%s')." % (lg.get("league_id"), pick.team_name, saved))
+            lg["name"] = pick.team_name
+            changed = True
+        if changed:
+            self.names[idx] = pick.team_name
+            try:
+                disk = read_json(CONFIG_FILE, None) or {}
+                for d in disk.get("leagues", []):
+                    if str(d.get("league_id")) == str(lg.get("league_id")) and str(d.get("platform") or "espn") == str(lg.get("platform") or "espn"):
+                        d["name"], d["team_id"] = lg["name"], lg.get("team_id")
+                tmp = CONFIG_FILE.with_suffix(".tmp")
+                tmp.write_text(json.dumps(disk, indent=2), encoding="utf-8")
+                tmp.replace(CONFIG_FILE)
+            except Exception as e:
+                log("Could not save the new team name (%s)" % e)
+        return pick.team_name
 
     def reset(self, idx):
         if self.platform(idx) == "sleeper":
@@ -1762,6 +1833,12 @@ def api_save_config(body):
     if not leagues:
         return {"ok": False, "error": "Add at least one team."}
     cfg = read_json(CONFIG_FILE, None) or {}
+    # keep each team's id (learned while running) so a renamed team is still found
+    known = {(str(d.get("platform") or "espn"), str(d.get("league_id"))): d.get("team_id") for d in cfg.get("leagues", [])}
+    for item in leagues:
+        tid = known.get((item["platform"], str(item["league_id"])))
+        if tid is not None:
+            item["team_id"] = tid
     cfg["leagues"] = leagues
     cfg["year"] = int(body.get("year") or cfg.get("year") or season_year())
     if body.get("swid"):

@@ -110,9 +110,11 @@ class SPlayer:
 
 
 class STeam:
-    def __init__(self, name, wins=0, losses=0, ties=0):
+    def __init__(self, name, wins=0, losses=0, ties=0, team_id=None, owner_name=None):
         self.team_name = name
         self.wins, self.losses, self.ties = wins, losses, ties
+        self.team_id = team_id          # Sleeper roster id: stays the same when the team is renamed
+        self.owner_name = owner_name    # the owner's Sleeper username
 
 
 class SGame:
@@ -308,7 +310,8 @@ class SleeperLeague:
             r = by_roster.get(rid, {})
             u = self.users.get(r.get("owner_id"))
             w, l, t = record_of(r)
-            return STeam(team_label(u, {"roster_id": rid}), w, l, t)
+            return STeam(team_label(u, {"roster_id": rid}), w, l, t, team_id=rid,
+                         owner_name=str((u or {}).get("username") or (u or {}).get("display_name") or "").lower() or None)
 
         def projected(pid):
             ps = projs.get(pid) or {}
