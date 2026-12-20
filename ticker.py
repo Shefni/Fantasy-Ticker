@@ -943,11 +943,177 @@ def placeholder_matchup(name):
 # --------------------------------------------------------------------------
 
 
+
+# --------------------------------------------------------------------------
+# league view (Ctrl+Alt+L): every matchup in one league; in the playoffs, the brackets
+# --------------------------------------------------------------------------
+
+ROUND_NAMES = {1: "Final", 2: "Semifinals", 3: "Quarterfinals", 4: "Round of 16"}
+WINNERS_TIER = "WINNERS_BRACKET"
+
+
+def _side_card(g, side, my_name):
+    t = getattr(g, side + "_team", None)
+    name = getattr(t, "team_name", None) if t is not None else None
+    lineup = list(getattr(g, side + "_lineup", None) or [])
+    score = num(getattr(g, side + "_score", 0))
+    rem, var = side_calc(lineup) if lineup else (0.0, 0.0)
+    seed = getattr(t, "standing", None) if t is not None else None
+    return {"name": name or "BYE", "rec": record_str(t) if name else "", "score": round(score, 2),
+            "proj": round(score + rem, 1), "left": left_count(lineup) if lineup else 0,
+            "seed": int(seed) if isinstance(seed, (int, float)) and seed > 0 else None,
+            "mine": bool(name and name == my_name), "_rem": rem, "_var": var, "bye": not name}
+
+
+def game_card(g, my_name):
+    h, a = _side_card(g, "home", my_name), _side_card(g, "away", my_name)
+    if h["bye"] or a["bye"]:
+        hw = 100 if a["bye"] else 0
+    else:
+        hw = win_percent(h["score"], a["score"], h["_rem"], a["_rem"], h["_var"], a["_var"])
+    for s in (h, a):
+        s.pop("_rem"), s.pop("_var")
+    h["win"], a["win"] = hw, 100 - hw
+    tier = str(getattr(g, "matchup_type", "") or "NONE").upper()
+    return {"h": h, "a": a, "mine": h["mine"] or a["mine"], "tier": tier}
+
+
+def bracket_order(size):
+    """Seeds in bracket order: 8 -> [1, 8, 4, 5, 2, 7, 3, 6] (1 plays 8, the winner meets 4-5's winner...)."""
+    order = [1, 2]
+    while len(order) < size:
+        n = len(order) * 2 + 1
+        order = [x for s in order for x in (s, n - s)]
+    return order
+
+
+def _between(games, a, b):
+    for g in games or []:
+        names = (team_name(g.home_team), team_name(g.away_team))
+        if a in names and (b is None or b in names):
+            return g
+    return None
+
+
+def build_bracket(info, games, my_name):
+    """Winners bracket as rounds of matches (filled in from the real results, the live round, then what comes next),
+    plus the consolation / losers games ESPN lists for each playoff week."""
+    n, reg, cur = info["teams"], info["reg_end"], info["week"]
+    seeds = {name: s for name, s in info["seeds"].items() if s and s <= n}
+    by_seed = {s: name for name, s in seeds.items()}
+    size = 1
+    while size < n:
+        size *= 2
+    rounds_total = size.bit_length() - 1
+    week_games = dict(info["past"])
+    week_games[cur] = games
+    slots = [by_seed.get(s) for s in bracket_order(size)]   # None = a bye
+    rounds, used = [], {}
+    for r in range(1, rounds_total + 1):
+        wk = reg + r
+        wg = week_games.get(wk)
+        matches, nxt = [], []
+        for k in range(0, len(slots), 2):
+            a, b = slots[k], slots[k + 1]
+            m = {"week": wk, "a": None, "b": None, "status": "upcoming", "winner": None}
+            if a is None and b is None:
+                nxt.append(None)
+                matches.append(m)
+                continue
+            if a is None or b is None:   # a bye: the other team goes straight through
+                t = a or b
+                m.update(status="bye", a={"name": t, "seed": seeds.get(t), "mine": t == my_name}, winner="a")
+                nxt.append(t)
+                matches.append(m)
+                continue
+            g = _between(wg, a, b) if wg is not None else None
+            if g is None and wg is not None:
+                # ESPN paired it differently (re-seeding): trust ESPN's own winners-bracket game for team a
+                g = next((x for x in wg if a in (team_name(x.home_team), team_name(x.away_team))
+                          and str(getattr(x, "matchup_type", "") or "").upper() in (WINNERS_TIER, "NONE", "")), None)
+                if g is not None:
+                    b = team_name(g.away_team) if team_name(g.home_team) == a else team_name(g.home_team)
+            if g is not None:
+                c = game_card(g, my_name)
+                sa, sb = (c["h"], c["a"]) if team_name(g.home_team) == a else (c["a"], c["h"])
+                used[(wk, id(g))] = True
+                for s, nm in ((sa, a), (sb, b)):
+                    s["seed"] = seeds.get(nm, s.get("seed"))
+                m["a"], m["b"] = sa, sb
+                if wk < cur:
+                    m["status"] = "final"
+                    win_a = sa["score"] > sb["score"] or (sa["score"] == sb["score"] and (seeds.get(a) or 99) < (seeds.get(b) or 99))
+                    m["winner"] = "a" if win_a else "b"
+                    nxt.append(a if win_a else b)
+                else:
+                    m["status"] = "live" if wk == cur else "upcoming"
+                    nxt.append(None)
+            else:
+                m["a"] = {"name": a, "seed": seeds.get(a), "mine": a == my_name}
+                m["b"] = {"name": b, "seed": seeds.get(b), "mine": b == my_name}
+                nxt.append(None)
+            matches.append(m)
+        rounds.append({"name": ROUND_NAMES.get(rounds_total - r + 1, "Round %d" % r), "week": wk, "matches": matches})
+        # the next round: known winners go in, unknown ones stay empty (shown as "TBD")
+        slots = [t if t else "" for t in nxt]      # "" = not decided yet (never a bye)
+    # empty strings mean "not decided yet"
+    for rd in rounds:
+        for m in rd["matches"]:
+            for k in ("a", "b"):
+                if m[k] is not None and not m[k].get("name"):
+                    m[k] = {"name": "", "tbd": True}
+    champ = None
+    last = rounds[-1]["matches"][0] if rounds and rounds[-1]["matches"] else None
+    if last and last["winner"]:
+        champ = last[last["winner"]]["name"]
+    # consolation / losers games, week by week, as ESPN lists them
+    losers = []
+    for wk in range(reg + 1, cur + 1):
+        wg = week_games.get(wk) or []
+        cards = []
+        for g in wg:
+            if used.get((wk, id(g))):
+                continue
+            tier = str(getattr(g, "matchup_type", "") or "NONE").upper()
+            if tier == WINNERS_TIER:
+                continue
+            c = game_card(g, my_name)
+            c["final"] = wk < cur
+            c["label"] = "Consolation" if tier == "WINNERS_CONSOLATION_LADDER" else ""
+            cards.append(c)
+        if cards:
+            losers.append({"name": "Week %d" % wk, "week": wk, "games": cards})
+    return {"rounds": rounds, "champion": champ, "losers": losers}
+
+
+def league_view(idx, provider, games, my_name):
+    cards = [game_card(g, my_name) for g in games or []]
+    cards.sort(key=lambda c: (not c["mine"]))
+    lv = {"title": "", "my": my_name, "cards": cards, "playoffs": False}
+    try:
+        lv["title"] = provider.league_title(idx) if hasattr(provider, "league_title") else ""
+    except Exception:
+        pass
+    info = None
+    if hasattr(provider, "playoff_info"):
+        try:
+            info = provider.playoff_info(idx)
+        except Exception as e:
+            log("Could not read the playoff bracket (%s)" % e)
+    if info:
+        lv["playoffs"] = True
+        lv["week"] = info["week"]
+        lv["bracket"] = build_bracket(info, games, my_name)
+    return lv
+
+
 def poll_once(provider):
     now = time.time()
     maybe_refresh_progress()
     matchups, new_events, errors, week = [], [], [], None
+    views = []
     last = HISTORY[-1]["matchups"] if HISTORY else []
+    last_views = HISTORY[-1].get("leagues", []) if HISTORY else []
     newly_rz = provider.new_rz()
     for idx, my_name in enumerate(provider.names):
         try:
@@ -979,12 +1145,18 @@ def poll_once(provider):
                     log("Could not work out the median chance (%s)" % e)
             matchups.append(m)
             new_events.extend(evs)
+            try:
+                views.append(league_view(idx, provider, games, my_name))
+            except Exception as e:
+                log("Could not build the league view (%s)" % e)
+                views.append(last_views[idx] if idx < len(last_views) else None)
         except Exception as e:  # keep going with the other leagues
             errors.append("%s: %s" % (my_name, e))
             provider.reset(idx)
             matchups.append(last[idx] if idx < len(last) else placeholder_matchup(my_name))
+            views.append(last_views[idx] if idx < len(last_views) else None)
     with LOCK:
-        HISTORY.append({"ts": now, "week": week or (HISTORY[-1]["week"] if HISTORY else None), "matchups": matchups})
+        HISTORY.append({"ts": now, "week": week or (HISTORY[-1]["week"] if HISTORY else None), "matchups": matchups, "leagues": views})
         while len(HISTORY) > 2 and HISTORY[1]["ts"] < now - SETTINGS["delay_seconds"] - 60:
             HISTORY.pop(0)
         for ev in new_events:
@@ -1103,6 +1275,34 @@ class LiveProvider:
             return self.leagues[idx].games()
         league = self._league(idx)
         return league.box_scores(), getattr(league, "current_week", None)
+
+    def league_title(self, idx):
+        league = self.leagues[idx]
+        if self.platform(idx) == "sleeper":
+            return str(((league.league or {}) if league else {}).get("name") or "")
+        return str(getattr(getattr(league, "settings", None), "name", "") or "")
+
+    def playoff_info(self, idx):
+        """ESPN only: during the playoffs, what the bracket needs (seeds, earlier playoff weeks' results)."""
+        if self.platform(idx) == "sleeper":
+            return None
+        league = self.leagues[idx]
+        s = getattr(league, "settings", None)
+        reg = int(getattr(s, "reg_season_count", 0) or 0)
+        n = int(getattr(s, "playoff_team_count", 0) or 0)
+        cur = int(getattr(league, "current_week", 0) or 0)
+        if not (reg and n and cur > reg):
+            return None
+        if not hasattr(self, "past_weeks"):
+            self.past_weeks = {}
+        past = {}
+        for w in range(reg + 1, cur):
+            key = (idx, int(getattr(league, "league_id", 0) or 0), w)
+            if key not in self.past_weeks:     # a finished week never changes: read it once
+                self.past_weeks[key] = league.box_scores(w)
+            past[w] = self.past_weeks[key]
+        seeds = {t.team_name: getattr(t, "standing", None) for t in getattr(league, "teams", [])}
+        return {"reg_end": reg, "teams": n, "week": cur, "past": past, "seeds": seeds}
 
     def my_name_now(self, idx, games):
         """This week's name of your team in league idx. Teams get renamed, so find it by what does not change:
@@ -1365,18 +1565,43 @@ DEMO_SCRIPT = [
 ]
 
 EXTRA_NAMES = ["Gridiron Gang", "Fourth & Long", "Waiver Wolves", "Hail Mary Inc", "Pocket Rockets",
-               "Blitz Krieg", "Taco Tuesday", "Red Zone Raiders", "Punt Perfect", "Backfield Mafia"]
+               "Blitz Krieg", "Taco Tuesday", "Goal Line Stand", "Punt Perfect", "Backfield Mafia"]
+EXTRA_NAMES_0 = ["Sunday Scaries", "Fantasy Pharaohs", "Hut Hut Hike", "End Zone Elite", "Bye Week Blues",
+                 "Two Point Tries", "Monday Night Lights", "Sack Masters", "Trick Play Tribe", "The Long Snappers"]
+# the demo league that is in the playoffs (semifinals live), with seeds
+PLAYOFF_SEEDS = {"Fourth Down Heroes": 1, "Sunday Scaries": 2, "Blitz Krieg": 3, "Hail Mary Club": 4, "Pocket Rockets": 5,
+                 "Taco Tuesday": 6, "Punt Perfect": 7, "Backfield Mafia": 8, "Goal Line Stand": 9, "Waiver Wolves": 10,
+                 "Fourth & Long": 11, "Gridiron Gang": 12}
 
 
-def make_extra_games():
-    """The other 10 teams of the median league (demo only): they score a little as the demo runs."""
+class PastGame:
+    """A finished demo game (an earlier playoff week)."""
+    def __init__(self, home, away, hs, as_, tier):
+        self.home_team, self.away_team = FakeTeam(home), (FakeTeam(away) if away else None)
+        self.home_score, self.away_score = hs, as_
+        self.home_lineup, self.away_lineup = [], []
+        self.matchup_type = tier
+
+
+DEMO_PAST = {15: [PastGame("Hail Mary Club", "Pocket Rockets", 112.62, 98.4, "WINNERS_BRACKET"),
+                  PastGame("Blitz Krieg", "Taco Tuesday", 104.9, 121.34, "WINNERS_BRACKET"),
+                  PastGame("Sunday Scaries", "Punt Perfect", 131.08, 109.5, "WINNERS_BRACKET"),
+                  PastGame("Backfield Mafia", "Gridiron Gang", 96.22, 88.7, "LOSERS_CONSOLATION_LADDER"),
+                  PastGame("Goal Line Stand", "Fourth & Long", 101.4, 117.86, "LOSERS_CONSOLATION_LADDER")]}
+
+
+def make_extra_games(names=None, pairs=None):
+    """The other teams of a demo league: they score a little as the demo runs."""
+    names = names or EXTRA_NAMES
+    pairs = pairs or [(names[k], names[k + 1]) for k in range(0, len(names), 2)]
     games = []
-    for k in range(0, 10, 2):
+    for k, (n1, n2) in enumerate(pairs):
+        k *= 2
         def roster(n):
             return [("QB " + n, "QB", "QB", 9000 + k * 10 + len(n), 18.0),
                     ("RB " + n, "RB", "RB", 9100 + k * 10 + len(n), 14.0),
                     ("WR " + n, "WR", "WR", 9200 + k * 10 + len(n), 13.0)]
-        games.append(FakeGame(EXTRA_NAMES[k], EXTRA_NAMES[k + 1], roster(EXTRA_NAMES[k]), roster(EXTRA_NAMES[k + 1]), True))
+        games.append(FakeGame(n1, n2, roster(n1), roster(n2), True))
     return games
 
 
@@ -1390,6 +1615,14 @@ class DemoProvider:
         self.script = list(DEMO_SCRIPT)
         self.next_random = 0.0
         self.extras = make_extra_games()
+        self.extras_by = {0: make_extra_games(EXTRA_NAMES_0),
+                          1: make_extra_games(pairs=[("Sunday Scaries", "Taco Tuesday"), ("Blitz Krieg", "Pocket Rockets"),
+                                                     ("Backfield Mafia", "Fourth & Long"), ("Gridiron Gang", "Goal Line Stand")]),
+                          2: self.extras}
+        tiers = ["WINNERS_BRACKET", "WINNERS_CONSOLATION_LADDER", "LOSERS_CONSOLATION_LADDER", "LOSERS_CONSOLATION_LADDER"]
+        for g, tier in zip(self.extras_by[1], tiers):
+            g.matchup_type = tier
+        self.games[1].matchup_type = "WINNERS_BRACKET"
         self.rz_new = {}
 
     def median_top(self, idx):
@@ -1490,9 +1723,17 @@ class DemoProvider:
             return
         p.game_played = min(100, p.game_played + 12)
 
+    def league_title(self, idx):
+        return ["Insta League", "The League '26", "Diesels Fantasy Football"][idx] if idx < 3 else "League"
+
+    def playoff_info(self, idx):
+        if idx != 1:
+            return None
+        return {"reg_end": 14, "teams": 7, "week": 16, "past": DEMO_PAST, "seeds": dict(PLAYOFF_SEEDS)}
+
     def advance_extras(self):
-        if random.random() < 0.55:
-            g = random.choice(self.extras)
+        if random.random() < 0.8:
+            g = random.choice([x for v in self.extras_by.values() for x in v])
             p = random.choice(g.lineup(random.choice(["mine", "opp"])))
             self.apply(p, "rush", random.randint(6, 40))
 
@@ -1517,8 +1758,7 @@ class DemoProvider:
             self.advance()
         if idx == 2:
             self.advance_extras()
-            return [self.games[idx]] + self.extras, 10
-        return [self.games[idx]], 10
+        return [self.games[idx]] + self.extras_by.get(idx, []), (16 if idx == 1 else 10)
 
     def reset(self, idx):
         pass
@@ -1931,6 +2171,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload = {
                     "week": snap["week"] if snap else None,
                     "matchups": with_field(snap["matchups"], cutoff) if snap else [],
+                    "leagues": snap.get("leagues", []) if snap else [],
                     "events": events,
                     "cursor": max(since, top),
                     "delay": SETTINGS["delay_seconds"],

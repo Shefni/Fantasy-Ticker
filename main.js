@@ -13,6 +13,7 @@
 //   Ctrl+Alt+Right  stream delay +5 seconds       Ctrl+Alt+Left   stream delay -5 seconds
 //   Ctrl+Alt+S      mute / unmute the injury sounds
 //   Ctrl+Alt+P      show / hide the lineups of all matchups (like ESPN's phone app)
+//   Ctrl+Alt+L      league view: every matchup in league 1, 2, 3 ... then closed (playoffs: winners + losers brackets)
 //   Ctrl+Alt+,      settings (add or remove teams, ESPN codes, look)
 //   Ctrl+Alt+Q      quit
 const { app, BrowserWindow, screen, globalShortcut, ipcMain, Tray, Menu, Notification, nativeImage, shell, session } = require('electron');
@@ -137,8 +138,31 @@ function checkDodge() {
   if (want !== dodge) { dodge = want; place(true); }
 }
 
+let leagueIdx = -1;   // which league the league view shows (-1 = closed)
+
+// Ctrl+Alt+L: league view of league 1, then 2, 3 ..., then closed
+function cycleLeague() {
+  if (!win) return;
+  win.webContents.executeJavaScript('window.leagueCount ? window.leagueCount() : 0').then(function (n) {
+    n = n || 0;
+    leagueIdx = leagueIdx + 1 < n ? leagueIdx + 1 : -1;
+    if (leagueIdx >= 0) {
+      if (!peek) { peek = true; place(false); }   // same taller window as the lineup view
+      setTimeout(function () { win.webContents.executeJavaScript('window.setLeague(' + leagueIdx + ')').catch(function () {}); }, 80);
+    } else {
+      win.webContents.executeJavaScript('window.setLeague(-1)').catch(function () {});
+      setTimeout(function () { peek = false; place(false); }, 320);
+    }
+  }).catch(function () {});
+}
+
 function togglePeek() {
   if (!win) return;
+  if (leagueIdx >= 0) {   // the league view is open: switch straight to the lineup view (same window size)
+    leagueIdx = -1;
+    win.webContents.executeJavaScript('window.setPeek && window.setPeek(true)').catch(function () {});
+    return;
+  }
   if (!peek) {
     peek = true; place(false);
     setTimeout(function () { win.webContents.executeJavaScript('window.setPeek && window.setPeek(true)').catch(function () {}); }, 80);
@@ -232,6 +256,7 @@ function registerKeys() {
     'Control+Alt+PageDown': function () { call('/opacity?delta=-0.05'); },
     'Control+Alt+S': function () { call('/mute'); },
     'Control+Alt+P': togglePeek,
+    'Control+Alt+L': cycleLeague,
     'Control+Alt+,': function () { openSetup(); },
     'Control+Alt+Right': function () { call('/delay?delta=5'); },
     'Control+Alt+Left': function () { call('/delay?delta=-5'); }
@@ -396,6 +421,7 @@ function buildTray() {
   const items = [
     { label: 'Settings…  (Ctrl+Alt+,)', click: function () { openSetup(); } },
     { label: 'Lineup view  (Ctrl+Alt+P)', click: togglePeek },
+    { label: 'League view  (Ctrl+Alt+L)', click: cycleLeague },
     { type: 'separator' }
   ];
   if (typeof updateReady === 'string') items.push({ label: 'Download the update', click: function () { shell.openExternal(updateReady); } });

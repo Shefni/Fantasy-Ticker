@@ -333,7 +333,7 @@ function lookHtml(){
     '<div><label>Stream delay (match your stream)</label><input type="range" id="dl" min="0" max="90" step="5" value="' + S.delay + '"><div class="sv"><span>Live</span><b id="dlv">' + S.delay + ' seconds</b><span>90s</span></div></div>' +
     '<div style="grid-column:1/-1"><label class="med" style="font-size:14px"><input type="checkbox" id="edge"' + (S.edge ? ' checked' : '') + '> Sit at the very edge of the screen. When your mouse goes to the ' + (MAC ? 'menu bar or Dock' : 'taskbar') + ', the ticker steps aside, then slides back. Full-screen video always uses the edge.</label></div>' +
     '<div><label>See-through</label><input type="range" id="op" min="30" max="100" step="5" value="' + S.opacity + '"><div class="sv"><span>Clear</span><b id="opv">' + S.opacity + '%</b><span>Solid</span></div></div></div>' +
-    '<div class="keys"><span><kbd>' + MOD + '+P</kbd>Lineup view</span><span><kbd>' + MOD + '+S</kbd>Mute sounds</span><span><kbd>' + MOD + '+1/2</kbd>Pick monitor</span><span><kbd>' + MOD + '+,</kbd>Settings</span></div>';
+    '<div class="keys"><span><kbd>' + MOD + '+P</kbd>Lineup view</span><span><kbd>' + MOD + '+L</kbd>League view</span><span><kbd>' + MOD + '+S</kbd>Mute sounds</span><span><kbd>' + MOD + '+1/2</kbd>Pick monitor</span><span><kbd>' + MOD + '+,</kbd>Settings</span></div>';
 }
 function bindLook(){
   $$('.mon').forEach(function(m){ m.onclick = function(){ S.display = +m.dataset.d; $('#mons').innerHTML = monitorsHtml(); bindLook(); }; });
@@ -415,7 +415,7 @@ function drawTab(){
     b.innerHTML = lookHtml(); bindLook();
   } else {
     b.innerHTML = '<div class="sub">These work from anywhere, even while a game is full screen.</div><div class="keys" style="margin-top:0">' +
-      [['P', 'Lineup view'], ['S', 'Mute / unmute sounds'], ['1 / 2 / 3', 'Pick monitor'], ['T', 'Top or bottom'], ['Up / Down', 'Bigger / smaller'], ['PageUp / PageDown', 'More solid / more see-through'], ['Left / Right', 'Stream delay -5s / +5s'], [',', 'Settings'], ['Q', 'Quit']]
+      [['P', 'Lineup view'], ['L', 'League view (all matchups / playoff brackets)'], ['S', 'Mute / unmute sounds'], ['1 / 2 / 3', 'Pick monitor'], ['T', 'Top or bottom'], ['Up / Down', 'Bigger / smaller'], ['PageUp / PageDown', 'More solid / more see-through'], ['Left / Right', 'Stream delay -5s / +5s'], [',', 'Settings'], ['Q', 'Quit']]
         .map(function(k){ return '<span><kbd>' + MOD + '+' + k[0] + '</kbd>' + k[1] + '</span>'; }).join('') + '</div>';
   }
 }

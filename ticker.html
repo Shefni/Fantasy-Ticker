@@ -164,6 +164,70 @@ html.top .cell.lit-mine,html.top .cell.lit-opp{box-shadow:inset 0 -3px 0 var(--l
 .cell.lit-mine.neg .side.l .nm{color:var(--opp-text)}
 .cell.lit-opp.neg .side.r .nm{color:var(--opp-text)}   /* the other team losing points is not gaining: its name stays red */
 
+
+/* ---------- league view (hotkey Ctrl+Alt+L): every matchup in one league; in the playoffs, the brackets ---------- */
+#lgv{position:fixed;left:0;right:0;bottom:104px;height:560px;z-index:0;display:flex;flex-direction:column;background:var(--bg);
+  opacity:0;visibility:hidden;transform:translateY(16px);pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s}
+#lgv.on{opacity:1;visibility:visible;transform:none;transition:opacity .22s ease,transform .22s ease,visibility 0s}
+html.top #lgv{bottom:auto;top:104px;transform:translateY(-16px)}
+html.top #lgv.on{transform:none}
+#lgv .lh{flex:none;display:flex;align-items:baseline;gap:14px;padding:12px 22px 10px;border-bottom:1px solid var(--line)}
+#lgv .lh b{font:800 26px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;color:#fff}
+#lgv .lh i{font:700 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mine-text);font-style:normal}
+#lgv .lh span{margin-left:auto;font:600 13px/1 Inter,sans-serif;color:#7d8996}
+#lgv .lb{flex:1 1 0;min-height:0;display:flex;gap:18px;padding:14px 18px}
+.lgrid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+.lc{position:relative;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px 14px;border-radius:10px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);min-width:0}
+.lc.me{border-color:rgba(31,191,107,.7);background:rgba(31,191,107,.08);box-shadow:0 0 0 1px rgba(31,191,107,.25) inset}
+.lt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
+.lt .sd{font:700 13px/1 'Barlow Condensed',sans-serif;color:#6f7b88;text-align:center}
+.lt .tn{min-width:0;overflow-wrap:normal;white-space:normal;font:700 19px/1.05 'Barlow Condensed',sans-serif;color:#e9eef3}   /* long names wrap, never "..." */
+.lt .tn small{font:600 13px/1 Inter,sans-serif;color:#7d8996;margin-left:6px}
+.lt.me .tn{color:var(--mine-text)}
+.lt .sc2{text-align:right;font:800 26px/1 'Barlow Condensed',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.lt .sc2 small{display:block;font:600 12px/1.2 Inter,sans-serif;color:#7d8996}
+.lt.win .tn,.lt.win .sc2{color:#fff}
+.lt.lose .tn,.lt.lose .sc2{color:#6f7b88}
+.lt.tbd .tn{color:#5d6874;font-style:italic}
+.lw{display:flex;align-items:center;gap:8px;font:700 12px/1 Inter,sans-serif;color:#9aa6b2}
+.lw .bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.lw .bar i{display:block;height:100%;background:#c9d2db;border-radius:3px}
+.lw .live{color:var(--mine-text);letter-spacing:.1em}
+.lw .fin{color:#7d8996;letter-spacing:.1em}
+.ltag{position:absolute;top:7px;right:12px;font:700 10px/1 Inter,sans-serif;letter-spacing:.12em;color:#7d8996;text-transform:uppercase}
+/* brackets */
+.wb{flex:1.7 1 0;min-width:0;display:flex;flex-direction:column}
+.lb2{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:18px}
+.bt{flex:none;font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7d8996;margin:0 0 10px}
+.bcols{flex:1;min-height:0;display:flex;gap:14px}
+.bcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.bcol h5{flex:none;margin:0 0 6px;font:700 12px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9aa6b2;text-align:center}
+.bcol .bm{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.bx{padding:8px 10px;gap:5px}
+.bx .lt .tn{font-size:17px}.bx .lt .sc2{font-size:21px}
+.bx.bye{opacity:.75}
+.champ{flex:none;margin-top:10px;padding:9px 14px;border-radius:10px;background:linear-gradient(90deg,rgba(255,200,61,.18),rgba(255,200,61,.04));
+  border:1px solid rgba(255,200,61,.45);font:800 20px/1 'Barlow Condensed',sans-serif;color:#ffd666;letter-spacing:.04em}
+.lrnds{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.lrnd h5{margin:0 0 6px;font:700 12px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9aa6b2}
+.lrnd .lc{padding:6px 10px;gap:3px;margin-bottom:6px}
+.lrnd .lt .tn{font-size:15px}.lrnd .lt .sc2{font-size:18px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto 86px auto minmax(0,1fr);align-items:center;gap:8px;padding:7px 10px;margin-bottom:6px;
+  border-radius:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.lr.me{border-color:rgba(31,191,107,.6);background:rgba(31,191,107,.07)}
+.lr .rn{min-width:0;white-space:normal;font:700 16px/1.05 'Barlow Condensed',sans-serif;color:#e9eef3}
+.lr .rn:last-child{text-align:right}
+.lr .rn.me{color:var(--mine-text)}
+.lr .rs{font:800 19px/1 'Barlow Condensed',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.lr .lo{color:#6f7b88}
+.lr .rd{text-align:center;font:700 10px/1.2 Inter,sans-serif;letter-spacing:.08em;color:#7d8996;text-transform:uppercase}
+.lgrid .lc{padding:14px 20px;gap:10px}
+.lgrid .lt{grid-template-columns:0 minmax(0,1fr) auto}
+.lgrid .lt .tn{font-size:24px}
+.lgrid .lt .sc2{font-size:34px}
+.lgx{margin:auto;font:700 18px/1 'Barlow Condensed',sans-serif;letter-spacing:.2em;color:#7d8996}
+
 /* ---------- lineup view (hotkey Ctrl+Alt+P): the three matchups as ESPN's phone app shows them, rising above the bar ---------- */
 #peek{position:fixed;left:0;right:0;bottom:104px;height:var(--ph,500px);z-index:0;display:flex;background:var(--bg);
   opacity:0;visibility:hidden;transform:translateY(16px);pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s}
@@ -300,6 +364,7 @@ html.top #peek.on{transform:none}
 </head>
 <body>
 <div id="peek"></div>
+<div id="lgv"></div>
 <div id="app">
   <div id="strip"><div class="sp"></div></div>
   <div id="bar">
@@ -578,8 +643,94 @@ html.top #peek.on{transform:none}
       peekPulseOne(ev.i, ev.side, ev.pid2, ev.d2 != null ? ev.d2 : ev.delta, ev.td, good);
     } else peekPulseOne(ev.i, ev.side, ev.pid, ev.delta, ev.td, good);
   }
+
+  // ---------- league view (Ctrl+Alt+L): all matchups of one league; in the playoffs, the winners and losers brackets ----------
+  var lgEl = $('#lgv'), lgIdx = -1, lgKey = '', leaguesData = [];
+  function ltRow(s, cls){
+    if (!s) return '';
+    if (s.tbd || !s.name) return '<div class="lt tbd"><span class="sd"></span><span class="tn">TBD</span><span class="sc2"></span></div>';
+    var sc = s.score == null ? '' : '<span class="sc2">' + fpts(s.score) + (s.proj != null && (cls || '').indexOf('final') < 0 ? '<small>Proj ' + f1(s.proj) + '</small>' : '') + '</span>';
+    return '<div class="lt' + (s.mine ? ' me' : '') + (cls ? ' ' + cls : '') + '"><span class="sd">' + (s.seed || '') + '</span>' +
+      '<span class="tn">' + esc(s.name) + (s.rec ? '<small>' + esc(s.rec) + '</small>' : '') + '</span>' + sc + '</div>';
+  }
+  function winLine(a, b, status){
+    if (status === 'final') return '<div class="lw"><span class="fin">FINAL</span></div>';
+    if (status === 'upcoming' || a.win == null) return '';
+    var left = (a.left != null && b.left != null) ? '<span>' + a.left + ' / ' + b.left + ' left</span>' : '';
+    return '<div class="lw">' + (status === 'live' ? '<span class="live">LIVE</span>' : '') + '<span>' + a.win + '%</span><span class="bar"><i style="width:' + a.win + '%"></i></span><span>' + b.win + '%</span>' + left + '</div>';
+  }
+  function cardHtml(c, extra){
+    var fin = !!c.final, cls = fin ? 'final' : '';
+    var hw = fin && c.h.score > c.a.score, aw = fin && c.a.score > c.h.score;
+    var top = c.h, bot = c.a, tw = hw, bw = aw;
+    if (c.a.mine){ top = c.a; bot = c.h; tw = aw; bw = hw; }   // your team on top
+    return '<div class="lc' + (c.mine ? ' me' : '') + (extra || '') + '">' +
+      ltRow(top, (tw ? 'win ' : (bw ? 'lose ' : '')) + cls) + ltRow(bot, (bw ? 'win ' : (tw ? 'lose ' : '')) + cls) +
+      winLine(top, bot, fin ? 'final' : 'live') + '</div>';
+  }
+  // one compact line per losers-bracket / consolation game
+  function rowHtml(c){
+    var fin = !!c.final, hw = fin && c.h.score > c.a.score, aw = fin && c.a.score > c.h.score;
+    function side(s, w, l, right){
+      var nm = '<span class="rn' + (s.mine ? ' me' : '') + (l ? ' lo' : '') + '">' + esc(s.name) + '</span>';
+      var sc = '<span class="rs' + (l ? ' lo' : '') + '">' + fpts(s.score) + '</span>';
+      return right ? sc + nm : nm + sc;
+    }
+    return '<div class="lr' + (c.mine ? ' me' : '') + '">' + side(c.h, hw, aw, false) + '<span class="rd">' +
+      (c.label ? esc(c.label) : (fin ? 'FINAL' : c.h.win + '–' + c.a.win + '%')) + '</span>' + side(c.a, aw, hw, true) + '</div>';
+  }
+  function matchHtml(m){
+    if (m.status === 'bye') return '<div class="lc bx bye' + (m.a.mine ? ' me' : '') + '">' + ltRow(m.a, '') + '<div class="lw"><span class="fin">FIRST-ROUND BYE</span></div></div>';
+    var a = m.a || {tbd: true}, b = m.b || {tbd: true};
+    var wa = m.winner === 'a', wb = m.winner === 'b', st = m.status;
+    var ca = st === 'final' ? (wa ? 'win final' : 'lose final') : '', cb = st === 'final' ? (wb ? 'win final' : 'lose final') : '';
+    return '<div class="lc bx' + ((a.mine || b.mine) ? ' me' : '') + '">' + ltRow(a, ca) + ltRow(b, cb) + winLine(a, b, st) + '</div>';
+  }
+  function renderLeague(){
+    if (lgIdx < 0) return;
+    var lv = leaguesData[lgIdx];
+    var key = lgIdx + JSON.stringify(lv || null);
+    if (key === lgKey) return;
+    lgKey = key;
+    if (!lv){ lgEl.innerHTML = '<div class="lgx">LOADING</div>'; return; }
+    var head = '<div class="lh"><b>' + esc(lv.title || lv.my || 'League') + '</b><i>' +
+      (lv.playoffs ? 'Playoffs · Week ' + lv.week : 'All matchups') + '</i><span>' + (lgIdx + 1) + ' of ' + leaguesData.length + ' · ' + KEYMOD + '+L next league</span></div>';
+    var body;
+    if (lv.playoffs && lv.bracket){
+      var br = lv.bracket;
+      var cols = br.rounds.map(function(r){
+        return '<div class="bcol"><h5>' + esc(r.name) + ' · Wk ' + r.week + '</h5><div class="bm">' + r.matches.map(matchHtml).join('') + '</div></div>';
+      }).join('');
+      var champ = br.champion ? '<div class="champ">CHAMPION · ' + esc(br.champion) + '</div>' : '';
+      var losers = br.losers.length ? br.losers.slice().reverse().map(function(r){
+        return '<div class="lrnd"><h5>' + esc(r.name) + (r.games[0] && r.games[0].final ? ' · Final' : ' · Live') + '</h5>' + r.games.map(rowHtml).join('') + '</div>';
+      }).join('') : '<div class="lgx">NO GAMES</div>';
+      body = '<div class="lb"><div class="wb"><div class="bt">Winners bracket</div><div class="bcols">' + cols + '</div>' + champ + '</div>' +
+        '<div class="lb2"><div class="bt">Losers bracket &amp; consolation</div><div class="lrnds">' + losers + '</div></div></div>';
+    } else {
+      body = '<div class="lb"><div class="lgrid">' + lv.cards.map(function(c){ return cardHtml(c); }).join('') + '</div></div>';
+    }
+    lgEl.innerHTML = head + body;
+  }
+  var KEYMOD = /Mac/i.test(navigator.platform) ? 'Ctrl+Option' : 'Ctrl+Alt';
+  window.leagueCount = function(){ return leaguesData.length; };
+  window.setLeague = function(i){
+    lgIdx = (i == null || i < 0 || i >= leaguesData.length) ? -1 : i;
+    if (lgIdx >= 0 && peekOn) window.setPeek(false);
+    lgEl.classList.toggle('on', lgIdx >= 0);
+    if (lgIdx >= 0){   // like the lineup view: the small play alerts pause (touchdown + injury banners still show)
+      Object.keys(alertQ).forEach(function(k){
+        alertQ[k].length = 0; alertBusy[k] = false; clearTimeout(alertTimer[k]);
+        var c = cells[k]; if (c && c.col) c.col.innerHTML = '';
+      });
+    }
+    lgKey = '';
+    renderLeague();
+  };
+
   window.setPeek = function(on){
     peekOn = !!on; peekEl.classList.toggle('on', peekOn);
+    if (peekOn && lgIdx >= 0){ lgIdx = -1; lgEl.classList.remove('on'); }   // the lineup view and the league view take turns
     if (peekOn){   // lineup view open: the small play alerts in the matchup boxes pause (touchdown + injury banners still show)
       Object.keys(alertQ).forEach(function(k){
         alertQ[k].length = 0; alertBusy[k] = false; clearTimeout(alertTimer[k]);
@@ -643,6 +794,8 @@ html.top #peek.on{transform:none}
     });
     matchups = s.matchups;
     if (peekOn) renderPeek(matchups);
+    leaguesData = s.leagues || [];
+    if (lgIdx >= 0) renderLeague();
     started = true;
   }
 
@@ -871,7 +1024,7 @@ html.top #peek.on{transform:none}
     else if (ev.kind === 'questionable'){ tdQ.push(ev); if (tdQ.length > 4) tdQ.shift(); pumpTd(); }   // questionable: same look, in order
     else if (ev.td){ tdQ.push(ev); if (tdQ.length > 4) tdQ.shift(); pumpTd(); }
     else {
-      if (peekOn) return;   // lineup view is open: the +points show on the player boxes instead
+      if (peekOn || lgIdx >= 0) return;   // lineup or league view is open: the small alerts pause
       var q = alertQ[ev.i]; if (!q) return;
       var merged = false;
       if (ev.kind === 'nogain' && q.length >= 2) return;   // a no-gain play is never worth a queue
@@ -905,6 +1058,7 @@ html.top #peek.on{transform:none}
   document.addEventListener('keydown', function(e){
     var d = 0, sc = 0;
     if (e.key === 'p' || e.key === 'P') window.setPeek(!peekOn);
+    if (e.key === 'l' || e.key === 'L') window.setLeague(lgIdx + 1 < leaguesData.length ? lgIdx + 1 : -1);
     if (e.key === '=' || e.key === '+') d = 5;
     if (e.key === '-' || e.key === '_') d = -5;
     if (e.key === ']') sc = 0.05;
